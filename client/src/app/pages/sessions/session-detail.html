@@ -1,0 +1,181 @@
+@if (session(); as s) {
+  <div class="page-header">
+    <a mat-icon-button routerLink="/sessions" aria-label="Back"><mat-icon>arrow_back</mat-icon></a>
+    <h1>
+      Session #{{ s.sessionId }} — <a [routerLink]="['/games', s.gameId]">{{ s.gameName }}</a>
+      <span [class]="'status-' + s.status"> · {{ s.status }}</span>
+    </h1>
+    @if (auth.isAdmin()) {
+      @if (s.status === 'InProgress') {
+        <button mat-flat-button (click)="finish()"><mat-icon>flag</mat-icon> Finish</button>
+      } @else {
+        <button mat-stroked-button (click)="reopen()"><mat-icon>undo</mat-icon> Reopen</button>
+      }
+      <button mat-stroked-button (click)="recalculate()"><mat-icon>calculate</mat-icon> Recalculate winrates</button>
+      <button mat-stroked-button (click)="deleteSession()"><mat-icon>delete</mat-icon> Delete</button>
+    }
+  </div>
+
+  <div class="cards">
+    <mat-card>
+      <mat-card-header><mat-card-title>Details</mat-card-title></mat-card-header>
+      <mat-card-content>
+        @if (auth.isAdmin()) {
+          <div class="dialog-form">
+            <mat-form-field>
+              <mat-label>Played at</mat-label>
+              <input matInput type="datetime-local" [(ngModel)]="playedAt" />
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>Notes</mat-label>
+              <textarea matInput [(ngModel)]="notes" maxlength="500" rows="2"></textarea>
+            </mat-form-field>
+          </div>
+        } @else {
+          <p>Played: {{ s.playedAt | date: 'medium' }}</p>
+          <p>Notes: {{ s.notes ?? '—' }}</p>
+        }
+        @if (s.finishedAt) {
+          <p class="muted">Finished: {{ s.finishedAt | date: 'medium' }}</p>
+        }
+        <p>Winners: <strong>{{ s.winners ?? '—' }}</strong></p>
+      </mat-card-content>
+      @if (auth.isAdmin()) {
+        <mat-card-actions align="end">
+          <button mat-button (click)="saveInfo()">Save details</button>
+        </mat-card-actions>
+      }
+    </mat-card>
+
+    <mat-card>
+      <mat-card-header>
+        <mat-card-title>Every N-th player's score</mat-card-title>
+        <mat-card-subtitle>fn_GetEveryNthPlayerScore (cursor)</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        @if (s.status !== 'Finished') {
+          <p class="muted">Available for finished sessions only.</p>
+        }
+        <div class="inline-form">
+          <mat-form-field class="score-input">
+            <mat-label>N</mat-label>
+            <input matInput type="number" min="1" [(ngModel)]="step" />
+          </mat-form-field>
+          <button mat-stroked-button [disabled]="s.status !== 'Finished' || step < 1" (click)="runEveryNth()">Run</button>
+        </div>
+        @if (everyNth(); as rows) {
+          @if (rows.length === 0) {
+            <p class="muted">No players at that step.</p>
+          } @else {
+            <table mat-table [dataSource]="rows">
+              <ng-container matColumnDef="position">
+                <th mat-header-cell *matHeaderCellDef>Place</th>
+                <td mat-cell *matCellDef="let r">{{ r.position }}</td>
+              </ng-container>
+              <ng-container matColumnDef="nickname">
+                <th mat-header-cell *matHeaderCellDef>Player</th>
+                <td mat-cell *matCellDef="let r">{{ r.nickname }}</td>
+              </ng-container>
+              <ng-container matColumnDef="score">
+                <th mat-header-cell *matHeaderCellDef>Score</th>
+                <td mat-cell *matCellDef="let r">{{ r.score }}</td>
+              </ng-container>
+              <ng-container matColumnDef="isWinner">
+                <th mat-header-cell *matHeaderCellDef>Won</th>
+                <td mat-cell *matCellDef="let r">
+                  @if (r.isWinner) { <mat-icon>emoji_events</mat-icon> }
+                </td>
+              </ng-container>
+              <tr mat-header-row *matHeaderRowDef="nthColumns"></tr>
+              <tr mat-row *matRowDef="let r; columns: nthColumns"></tr>
+            </table>
+          }
+        }
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <h2>Participants</h2>
+  <table mat-table [dataSource]="s.participants">
+    <ng-container matColumnDef="nickname">
+      <th mat-header-cell *matHeaderCellDef>Player</th>
+      <td mat-cell *matCellDef="let p"><a [routerLink]="['/players', p.playerId]">{{ p.nickname }}</a></td>
+    </ng-container>
+    <ng-container matColumnDef="score">
+      <th mat-header-cell *matHeaderCellDef>Score</th>
+      <td mat-cell *matCellDef="let p">
+        @if (editable()) {
+          <input #score type="number" class="score-input" [value]="p.score ?? ''"
+                 (keyup.enter)="saveScore(p, score.value)" aria-label="Score" />
+          <button mat-icon-button (click)="saveScore(p, score.value)" aria-label="Save score"><mat-icon>save</mat-icon></button>
+        } @else {
+          {{ p.score ?? '—' }}
+        }
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="isWinner">
+      <th mat-header-cell *matHeaderCellDef>Winner</th>
+      <td mat-cell *matCellDef="let p">
+        @if (p.isWinner) { <mat-icon>emoji_events</mat-icon> }
+      </td>
+    </ng-container>
+    <ng-container matColumnDef="actions">
+      <th mat-header-cell *matHeaderCellDef></th>
+      <td mat-cell *matCellDef="let p">
+        @if (editable()) {
+          <button mat-icon-button (click)="removeParticipant(p)" aria-label="Remove participant"><mat-icon>person_remove</mat-icon></button>
+        }
+      </td>
+    </ng-container>
+    <tr mat-header-row *matHeaderRowDef="participantColumns"></tr>
+    <tr mat-row *matRowDef="let p; columns: participantColumns"></tr>
+  </table>
+
+  @if (editable()) {
+    <div class="inline-form" style="margin-top: 16px">
+      <mat-form-field>
+        <mat-label>Add player</mat-label>
+        <mat-select [(ngModel)]="newPlayerId">
+          @for (p of availablePlayers(); track p.playerId) {
+            <mat-option [value]="p.playerId">{{ p.nickname }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field class="score-input">
+        <mat-label>Score</mat-label>
+        <input matInput type="number" [(ngModel)]="newScore" />
+      </mat-form-field>
+      <button mat-stroked-button [disabled]="newPlayerId === null" (click)="addParticipant()">
+        <mat-icon>person_add</mat-icon> Add
+      </button>
+    </div>
+  }
+
+  @if (winrates(); as rows) {
+    <h2>Recalculated winrates <span class="muted">(usp_RecalculateWinratesForSession)</span></h2>
+    <table mat-table [dataSource]="rows">
+      <ng-container matColumnDef="nickname">
+        <th mat-header-cell *matHeaderCellDef>Player</th>
+        <td mat-cell *matCellDef="let r">{{ r.nickname }}</td>
+      </ng-container>
+      <ng-container matColumnDef="gamesPlayed">
+        <th mat-header-cell *matHeaderCellDef>Played ({{ s.gameName }})</th>
+        <td mat-cell *matCellDef="let r">{{ r.gamesPlayed ?? 0 }}</td>
+      </ng-container>
+      <ng-container matColumnDef="wins">
+        <th mat-header-cell *matHeaderCellDef>Wins</th>
+        <td mat-cell *matCellDef="let r">{{ r.wins ?? 0 }}</td>
+      </ng-container>
+      <ng-container matColumnDef="winRate">
+        <th mat-header-cell *matHeaderCellDef>Game win rate</th>
+        <td mat-cell *matCellDef="let r">{{ (r.winRate ?? 0) | number: '1.0-2' }}%</td>
+      </ng-container>
+      <ng-container matColumnDef="overallWinRate">
+        <th mat-header-cell *matHeaderCellDef>Overall win rate</th>
+        <td mat-cell *matCellDef="let r">{{ r.overallWinRate | number: '1.0-2' }}%</td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="winrateColumns"></tr>
+      <tr mat-row *matRowDef="let r; columns: winrateColumns"></tr>
+    </table>
+  }
+}
