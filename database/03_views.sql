@@ -1,0 +1,39 @@
+USE BoardGameTracker;
+GO
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+GO
+
+CREATE OR ALTER VIEW dbo.vw_SessionSummary
+AS
+SELECT
+    gs.SessionId,
+    gs.GameId,
+    g.Name AS GameName,
+    gs.PlayedAt,
+    gs.Status,
+    gs.FinishedAt,
+    gs.Notes,
+    (SELECT COUNT(*) FROM dbo.SessionParticipants sp WHERE sp.SessionId = gs.SessionId) AS ParticipantCount,
+    (SELECT MAX(sp.Score) FROM dbo.SessionParticipants sp WHERE sp.SessionId = gs.SessionId) AS TopScore,
+    (SELECT STRING_AGG(p.Nickname, N', ') WITHIN GROUP (ORDER BY p.Nickname)
+       FROM dbo.SessionParticipants sp
+       JOIN dbo.Players p ON p.PlayerId = sp.PlayerId
+      WHERE sp.SessionId = gs.SessionId AND sp.IsWinner = 1) AS Winners
+FROM dbo.GameSessions gs
+JOIN dbo.Games g ON g.GameId = gs.GameId;
+GO
+
+CREATE OR ALTER VIEW dbo.vw_PlayerOverallStats
+AS
+SELECT
+    p.PlayerId,
+    p.Nickname,
+    p.CreatedAt,
+    p.TotalGames,
+    p.TotalWins,
+    p.TotalGames - p.TotalWins AS TotalLosses,
+    p.WinRate,
+    (SELECT COUNT(*) FROM dbo.PlayerGameStats s WHERE s.PlayerId = p.PlayerId) AS DistinctGamesPlayed
+FROM dbo.Players p;
+GO
