@@ -1,6 +1,166 @@
-@SRBD_Proj_Baranov_HostAddress = http://localhost:5082
+@host = http://localhost:5082
+# Paste the token from the login response here
+@token = paste-token-here
 
-GET {{SRBD_Proj_Baranov_HostAddress}}/weatherforecast/
-Accept: application/json
+### Login (seeded admin from appsettings.Development.json)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "admin", "password": "admin123" }
+
+### Register
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{ "username": "viewer", "password": "viewer123", "playerId": null }
+
+### Current user
+GET {{host}}/api/auth/me
+Authorization: Bearer {{token}}
+
+### Users (admin)
+GET {{host}}/api/users
+Authorization: Bearer {{token}}
+
+### Change role (admin)
+PUT {{host}}/api/users/2/role
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "role": "Admin" }
+
+### Players
+GET {{host}}/api/players
+Authorization: Bearer {{token}}
 
 ###
+GET {{host}}/api/players/1
+Authorization: Bearer {{token}}
+
+###
+POST {{host}}/api/players
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "nickname": "NewPlayer" }
+
+###
+PUT {{host}}/api/players/8
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "nickname": "RenamedPlayer" }
+
+###
+DELETE {{host}}/api/players/8
+Authorization: Bearer {{token}}
+
+### Task 2.1 - most won game (fn_GetPlayerMostWonGameId)
+GET {{host}}/api/players/1/most-won-game
+Authorization: Bearer {{token}}
+
+### Player history (fn_GetPlayerHistory)
+GET {{host}}/api/players/1/history
+Authorization: Bearer {{token}}
+
+### Player winrate (fn_GetPlayerWinRate), omit gameId for overall
+GET {{host}}/api/players/1/winrate?gameId=1
+Authorization: Bearer {{token}}
+
+### Games
+GET {{host}}/api/games
+Authorization: Bearer {{token}}
+
+###
+GET {{host}}/api/games/1
+Authorization: Bearer {{token}}
+
+###
+POST {{host}}/api/games
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Splendor", "minPlayers": 2, "maxPlayers": 4, "description": "Gem trading" }
+
+###
+PUT {{host}}/api/games/6
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Splendor", "minPlayers": 2, "maxPlayers": 4, "description": "Gem trading engine builder" }
+
+###
+DELETE {{host}}/api/games/6
+Authorization: Bearer {{token}}
+
+### Leaderboard (fn_GetGameLeaderboard)
+GET {{host}}/api/games/1/leaderboard
+Authorization: Bearer {{token}}
+
+### Sessions (vw_SessionSummary), optional ?gameId=&status=Finished|InProgress
+GET {{host}}/api/sessions
+Authorization: Bearer {{token}}
+
+###
+GET {{host}}/api/sessions/1
+Authorization: Bearer {{token}}
+
+### Create (usp_CreateGameSession)
+POST {{host}}/api/sessions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "gameId": 1, "playerIds": [1, 2, 3], "playedAt": null, "notes": "Friday game" }
+
+###
+PUT {{host}}/api/sessions/10
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "playedAt": "2026-11-02T19:00:00", "notes": "Updated notes" }
+
+### Delete (usp_DeleteSession)
+DELETE {{host}}/api/sessions/11
+Authorization: Bearer {{token}}
+
+### Add participant (usp_AddParticipant)
+POST {{host}}/api/sessions/10/participants
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "playerId": 4, "score": null }
+
+### Set score (usp_SetParticipantScore)
+PUT {{host}}/api/sessions/10/participants/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "score": 100 }
+
+### Task 2.4 - remove participant (usp_RemoveParticipant, last one blocked by trigger)
+DELETE {{host}}/api/sessions/10/participants/4
+Authorization: Bearer {{token}}
+
+### Finish (usp_FinishSession)
+POST {{host}}/api/sessions/10/finish
+Authorization: Bearer {{token}}
+
+### Reopen (usp_ReopenSession)
+POST {{host}}/api/sessions/10/reopen
+Authorization: Bearer {{token}}
+
+### Task 2.2 - recalculate winrates for session (usp_RecalculateWinratesForSession)
+POST {{host}}/api/sessions/1/recalculate-winrates
+Authorization: Bearer {{token}}
+
+### Task 2.3 - every N-th player's score (fn_GetEveryNthPlayerScore)
+GET {{host}}/api/sessions/6/every-nth-score?step=2
+Authorization: Bearer {{token}}
+
+### Overall stats (vw_PlayerOverallStats)
+GET {{host}}/api/stats/players
+Authorization: Bearer {{token}}
+
+### Recalculate all (usp_RecalculateAllStats)
+POST {{host}}/api/stats/recalculate-all
+Authorization: Bearer {{token}}
