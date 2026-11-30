@@ -1,0 +1,6 @@
+@SRBD_Proj_Baranov_HostAddress = http://localhost:5082
+
+GET {{SRBD_Proj_Baranov_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
