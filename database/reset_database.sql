@@ -1,0 +1,8 @@
+USE master;
+GO
+IF DB_ID(N'BoardGameTracker') IS NOT NULL
+BEGIN
+    ALTER DATABASE BoardGameTracker SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+    DROP DATABASE BoardGameTracker;
+END;
+GO
