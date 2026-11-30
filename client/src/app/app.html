@@ -1,0 +1,37 @@
+@if (auth.isLoggedIn()) {
+  <mat-toolbar color="primary" class="toolbar">
+    <button mat-icon-button (click)="drawer.toggle()" aria-label="Toggle menu">
+      <mat-icon>menu</mat-icon>
+    </button>
+    <span>Board Game Tracker</span>
+    <span class="spacer"></span>
+    <span class="user">{{ auth.user()?.username }} ({{ auth.user()?.role }})</span>
+    <button mat-icon-button (click)="logout()" aria-label="Log out">
+      <mat-icon>logout</mat-icon>
+    </button>
+  </mat-toolbar>
+
+  <mat-sidenav-container class="container">
+    <mat-sidenav #drawer mode="side" opened>
+      <mat-nav-list>
+        @for (link of links; track link.path) {
+          <a mat-list-item [routerLink]="link.path" routerLinkActive #rla="routerLinkActive" [activated]="rla.isActive">
+            <mat-icon matListItemIcon>{{ link.icon }}</mat-icon>
+            <span matListItemTitle>{{ link.label }}</span>
+          </a>
+        }
+        @if (auth.isAdmin()) {
+          <a mat-list-item routerLink="/users" routerLinkActive #rlu="routerLinkActive" [activated]="rlu.isActive">
+            <mat-icon matListItemIcon>admin_panel_settings</mat-icon>
+            <span matListItemTitle>Users</span>
+          </a>
+        }
+      </mat-nav-list>
+    </mat-sidenav>
+    <mat-sidenav-content class="content">
+      <router-outlet />
+    </mat-sidenav-content>
+  </mat-sidenav-container>
+} @else {
+  <router-outlet />
+}

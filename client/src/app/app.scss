@@ -1,0 +1,26 @@
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  gap: 8px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.user {
+  font-size: 14px;
+}
+
+.container {
+  height: calc(100vh - 64px);
+}
+
+mat-sidenav {
+  width: 200px;
+}
+
+.content {
+  padding: 24px;
+}
