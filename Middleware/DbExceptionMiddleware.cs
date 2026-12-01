@@ -31,6 +31,7 @@ public class DbExceptionMiddleware(RequestDelegate next, ILogger<DbExceptionMidd
 
     private (int Status, string Title, string Detail) MapSqlException(SqlException ex) => ex.Number switch
     {
+        50020 => (StatusCodes.Status403Forbidden, "Not allowed", ex.Message),
         >= 50000 and < 50100 => (StatusCodes.Status400BadRequest, "Business rule violation", ex.Message),
         2627 or 2601 => (StatusCodes.Status409Conflict, "Duplicate value", "A record with the same unique value already exists."),
         547 => (StatusCodes.Status409Conflict, "Constraint violation",
