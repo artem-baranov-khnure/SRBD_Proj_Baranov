@@ -5,7 +5,7 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { PlayerPicker } from '../../shared/player-picker';
-import { toLocalInput } from './session-create-dialog';
+import { fromLocalInput, toLocalInput } from './session-create-dialog';
 
 export interface InviteDialogData {
   exclude: number[];
@@ -66,6 +66,6 @@ export class SessionDetailsDialog {
   notes = this.data.notes ?? '';
 
   save() {
-    this.ref.close({ playedAt: this.playedAt, notes: this.notes.trim() || null });
+    this.ref.close({ playedAt: fromLocalInput(this.playedAt), notes: this.notes.trim() || null });
   }
 }

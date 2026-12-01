@@ -13,7 +13,7 @@ RETURN
         gs.GameId,
         g.Name AS GameName,
         gs.PlayedAt,
-        CASE WHEN gs.Status = 'InProgress' AND gs.PlayedAt > SYSDATETIME() THEN 'Planned' ELSE gs.Status END AS Status,
+        CASE WHEN gs.Status = 'InProgress' AND gs.PlayedAt > SYSUTCDATETIME() THEN 'Planned' ELSE gs.Status END AS Status,
         sp.ParticipationStatus,
         sp.Score,
         sp.IsWinner,

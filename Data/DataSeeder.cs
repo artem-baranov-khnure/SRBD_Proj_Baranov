@@ -70,7 +70,7 @@ public class DataSeeder(
             var invitees = s.Players.Select(p => p.Player).Where(p => p != s.Creator).ToList();
 
             var sessionId = await sessions.CreateAsync(creator, new CreateSessionRequest(
-                gameIds[s.Game], invitees.Select(p => playerIds[p]).ToList(), DateTime.Parse(s.PlayedAt), null));
+                gameIds[s.Game], invitees.Select(p => playerIds[p]).ToList(), DateTime.Parse(s.PlayedAt).ToUniversalTime(), null));
 
             foreach (var invitee in invitees)
                 await sessions.RespondAsync(sessionId, playerIds[invitee], accept: true);

@@ -15,6 +15,11 @@ export function toLocalInput(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+/** A datetime-local value is in the user's time zone; the API takes UTC. */
+export function fromLocalInput(value: string): string {
+  return new Date(value).toISOString();
+}
+
 @Component({
   selector: 'app-session-create-dialog',
   imports: [FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, PlayerPicker],
@@ -82,7 +87,7 @@ export class SessionCreateDialog implements OnInit {
     this.ref.close({
       gameId: this.gameId()!,
       invitePlayerIds: this.invites(),
-      playedAt: this.playedAt || null,
+      playedAt: this.playedAt ? fromLocalInput(this.playedAt) : null,
       notes: this.notes.trim() || null,
     });
   }

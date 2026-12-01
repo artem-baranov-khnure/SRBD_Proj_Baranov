@@ -220,7 +220,7 @@ BEGIN
     BEGIN TRANSACTION;
 
     INSERT INTO dbo.Sessions (GameId, CreatedByPlayerId, PlayedAt, Notes)
-    VALUES (@GameId, @CreatedByPlayerId, ISNULL(@PlayedAt, SYSDATETIME()), @Notes);
+    VALUES (@GameId, @CreatedByPlayerId, ISNULL(@PlayedAt, SYSUTCDATETIME()), @Notes);
 
     SET @SessionId = SCOPE_IDENTITY();
 
@@ -415,7 +415,7 @@ BEGIN
 
     -- Stats are recalculated by trg_Sessions_AfterStatusChange.
     UPDATE dbo.Sessions
-    SET Status = 'Finished', FinishedAt = SYSDATETIME()
+    SET Status = 'Finished', FinishedAt = SYSUTCDATETIME()
     WHERE SessionId = @SessionId;
 
     COMMIT TRANSACTION;

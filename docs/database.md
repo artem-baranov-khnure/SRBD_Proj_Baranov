@@ -62,7 +62,7 @@ One enum per participation row (`CK_SessionParticipants_ParticipationStatus`):
 Flow: creator → `Editor`; invitees → `Invited` → (`Participant` | `Declined`); editors can promote/demote between `Participant` and `Editor`.
 
 ### Session status
-`Sessions.Status` stores `InProgress` / `Finished`. `vw_SessionSummary` and `fn_GetPlayerHistory` return a derived status: an `InProgress` session whose `PlayedAt` is later than `SYSDATETIME()` (it has not started yet) is reported as **`Planned`**. All timestamps (`PlayedAt`, `FinishedAt`, `AppUsers.CreatedAt`) hold server local time (`SYSDATETIME()`); the UI sends local date-times. Planned sessions behave like in-progress ones (invites, editing, finishing).
+`Sessions.Status` stores `InProgress` / `Finished`. `vw_SessionSummary` and `fn_GetPlayerHistory` return a derived status: an `InProgress` session whose `PlayedAt` is later than `SYSUTCDATETIME()` (it has not started yet) is reported as **`Planned`**. All timestamps (`PlayedAt`, `FinishedAt`, `AppUsers.CreatedAt`) are stored in **UTC** (`SYSUTCDATETIME()`); the API marks them as UTC and the client converts to and from the user's time zone. Planned sessions behave like in-progress ones (invites, editing, finishing).
 
 ### Naming
 - Tables are plural nouns; keys are `<Entity>Id`; foreign keys to a player that describe a role are `<Role>PlayerId` (`CreatedByPlayerId`, `InvitedByPlayerId`).

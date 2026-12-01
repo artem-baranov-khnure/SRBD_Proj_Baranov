@@ -61,6 +61,7 @@ UI permissions mirror the API (`session.canEdit`, `auth.isAdmin()`); the API/DB 
 - Standalone components, mostly inline templates (session detail uses `.html` + `.scss`).
 - State in `signal`s / `computed`. **Searching, filtering, sorting and paging are done by the API**; pages only hold the filter signals and pass them to a `loader`. Search inputs are `debounced`; the page signal is a `linkedSignal` that resets to 1 when a filter changes.
 - Loading UX: show `<app-skeleton>` in an `@else if (x.loading())` branch while nothing is loaded yet; once data exists keep it on screen and add `[class.stale]="x.loading()"` (dimmed) while the next page/filter loads. Independent requests of a page are fired in parallel (no waterfalls).
+- Times from the API are UTC (`...Z`); the `date` pipe shows them in the user's time zone. `datetime-local` inputs are filled with `toLocalInput()` and sent back with `fromLocalInput()` (UTC ISO string).
 - Two-way bind form controls to signals with `[ngModel]="x()" (ngModelChange)="x.set($event)"`.
 - Route params arrive as `input()` (`id`, `gameId` query param).
 - Form fields default to `outline` with dynamic subscript (`MAT_FORM_FIELD_DEFAULT_OPTIONS`); use `class="compact"` (40px) in toolbars and a placeholder instead of a label for search inputs.

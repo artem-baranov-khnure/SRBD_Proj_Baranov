@@ -14,8 +14,9 @@ Requires the schema deployed (`database/deploy_all.sql`). On startup `DataSeeder
 |---|---|
 | `Program.cs` | DI, JWT bearer, enums as strings in JSON, CORS (`Cors:Origins`), Swagger, seeding |
 | `Data/SqlConnectionFactory.cs` | Creates `SqlConnection` from `ConnectionStrings:Default` |
+| `Data/UtcDateTimeConverter.cs` | JSON converter: DB times (UTC, no offset) are written with `Z`; incoming times are converted to UTC |
 | `Data/PagingExtensions.cs` | `QueryPageAsync` (count + `OFFSET/FETCH` page in one round trip) and `Pick` for whitelisted sort clauses |
-| `Data/DataSeeder.cs` | Seeds an empty DB through the repositories (`Seed:*` options in `SeedOptions`, rows as `SeedSession`) |
+| `Data/DataSeeder.cs` | Seeds an empty DB through the repositories (`Seed:*` options in `SeedOptions`, rows as `SeedSession`; seed times are local and converted to UTC) |
 | `Middleware/DbExceptionMiddleware.cs` | Converts exceptions to ProblemDetails (first in pipeline) |
 | `Auth/JwtOptions.cs`, `Auth/JwtTokenService.cs` | JWT config + token creation (claims: sub, NameIdentifier, Name, Role, `playerId`) |
 | `Auth/CurrentUser.cs` | `User.GetPlayerId()`, `IsAdmin()`, `GetSessionActor()` (admin → `null` actor = bypass editor check) |

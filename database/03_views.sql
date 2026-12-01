@@ -15,7 +15,7 @@ SELECT
     gs.CreatedByPlayerId,
     cu.Username AS CreatedByUsername,
     gs.PlayedAt,
-    CASE WHEN gs.Status = 'InProgress' AND gs.PlayedAt > SYSDATETIME() THEN 'Planned' ELSE gs.Status END AS Status,
+    CASE WHEN gs.Status = 'InProgress' AND gs.PlayedAt > SYSUTCDATETIME() THEN 'Planned' ELSE gs.Status END AS Status,
     gs.FinishedAt,
     gs.Notes,
     (SELECT COUNT(*) FROM dbo.SessionParticipants sp

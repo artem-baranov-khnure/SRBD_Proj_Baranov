@@ -35,7 +35,7 @@ CREATE TABLE dbo.Sessions
     SessionId         INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Sessions PRIMARY KEY,
     GameId            INT               NOT NULL CONSTRAINT FK_Sessions_Games REFERENCES dbo.Games(GameId),
     CreatedByPlayerId INT               NULL CONSTRAINT FK_Sessions_CreatedBy REFERENCES dbo.Players(PlayerId),
-    PlayedAt          DATETIME2(0)      NOT NULL CONSTRAINT DF_Sessions_PlayedAt DEFAULT SYSDATETIME(),
+    PlayedAt          DATETIME2(0)      NOT NULL CONSTRAINT DF_Sessions_PlayedAt DEFAULT SYSUTCDATETIME(),
     Status            VARCHAR(20)       NOT NULL CONSTRAINT DF_Sessions_Status DEFAULT 'InProgress',
     FinishedAt        DATETIME2(0)      NULL,
     Notes             NVARCHAR(500)     NULL,
@@ -82,7 +82,7 @@ CREATE TABLE dbo.AppUsers
     Role         VARCHAR(20)       NOT NULL CONSTRAINT DF_AppUsers_Role DEFAULT 'User',
     PlayerId     INT               NOT NULL CONSTRAINT UQ_AppUsers_PlayerId UNIQUE
                                    CONSTRAINT FK_AppUsers_Players REFERENCES dbo.Players(PlayerId) ON DELETE CASCADE,
-    CreatedAt    DATETIME2(0)      NOT NULL CONSTRAINT DF_AppUsers_CreatedAt DEFAULT SYSDATETIME(),
+    CreatedAt    DATETIME2(0)      NOT NULL CONSTRAINT DF_AppUsers_CreatedAt DEFAULT SYSUTCDATETIME(),
     CONSTRAINT CK_AppUsers_Role CHECK (Role IN ('Admin', 'User')),
     CONSTRAINT CK_AppUsers_Username CHECK (LEN(Username) >= 3)
 );
