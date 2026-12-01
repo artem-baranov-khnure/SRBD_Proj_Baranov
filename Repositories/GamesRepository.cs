@@ -6,10 +6,17 @@ namespace SRBD_Proj_Baranov.Repositories;
 
 public class GamesRepository(SqlConnectionFactory db)
 {
-    public async Task<IEnumerable<Game>> GetAllAsync()
+    public async Task<IEnumerable<GameWithStats>> GetAllAsync()
     {
         await using var conn = db.Create();
-        return await conn.QueryAsync<Game>("SELECT * FROM dbo.Games ORDER BY Name");
+        return await conn.QueryAsync<GameWithStats>(
+            """
+            SELECT g.*, COUNT(gs.SessionId) AS SessionCount, MAX(gs.PlayedAt) AS LastPlayedAt
+            FROM dbo.Games g
+            LEFT JOIN dbo.GameSessions gs ON gs.GameId = g.GameId
+            GROUP BY g.GameId, g.Name, g.MinPlayers, g.MaxPlayers, g.Description
+            ORDER BY g.Name
+            """);
     }
 
     public async Task<Game?> GetByIdAsync(int id)

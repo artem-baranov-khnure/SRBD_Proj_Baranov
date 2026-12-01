@@ -18,13 +18,6 @@ public class PlayersRepository(SqlConnectionFactory db)
         return await conn.QuerySingleOrDefaultAsync<Player>("SELECT * FROM dbo.Players WHERE PlayerId = @id", new { id });
     }
 
-    public async Task<Player> CreateAsync(PlayerRequest request)
-    {
-        await using var conn = db.Create();
-        return await conn.QuerySingleAsync<Player>(
-            "INSERT INTO dbo.Players (Nickname) OUTPUT INSERTED.* VALUES (@Nickname)", request);
-    }
-
     public async Task<Player?> UpdateAsync(int id, PlayerRequest request)
     {
         await using var conn = db.Create();

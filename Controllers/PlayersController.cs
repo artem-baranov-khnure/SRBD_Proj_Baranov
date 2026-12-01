@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SRBD_Proj_Baranov.Auth;
 using SRBD_Proj_Baranov.Models;
 using SRBD_Proj_Baranov.Repositories;
 
@@ -16,18 +17,13 @@ public class PlayersController(PlayersRepository players) : ControllerBase
     public async Task<ActionResult<Player>> Get(int id) =>
         await players.GetByIdAsync(id) is { } p ? p : NotFound();
 
-    [Authorize(Roles = "Admin")]
-    [HttpPost]
-    public async Task<ActionResult<Player>> Create(PlayerRequest request)
-    {
-        var player = await players.CreateAsync(request);
-        return CreatedAtAction(nameof(Get), new { id = player.PlayerId }, player);
-    }
-
-    [Authorize(Roles = "Admin")]
     [HttpPut("{id:int}")]
-    public async Task<ActionResult<Player>> Update(int id, PlayerRequest request) =>
-        await players.UpdateAsync(id, request) is { } p ? p : NotFound();
+    public async Task<ActionResult<Player>> Update(int id, PlayerRequest request)
+    {
+        if (!User.IsAdmin() && User.GetPlayerId() != id)
+            return Forbid();
+        return await players.UpdateAsync(id, request with { Nickname = request.Nickname.Trim() }) is { } p ? p : NotFound();
+    }
 
     [Authorize(Roles = "Admin")]
     [HttpDelete("{id:int}")]
