@@ -1,11 +1,15 @@
 export type Role = 'Admin' | 'User';
 export type SessionStatus = 'InProgress' | 'Finished';
+export type ParticipationStatus = 'Invited' | 'Declined' | 'Participant' | 'Editor';
+
+export const isActive = (s: ParticipationStatus | null | undefined) => s === 'Participant' || s === 'Editor';
 
 export interface User {
   userId: number;
   username: string;
   role: Role;
-  playerId: number | null;
+  playerId: number;
+  nickname: string;
   createdAt: string;
 }
 
@@ -32,6 +36,11 @@ export interface Game {
   description: string | null;
 }
 
+export interface GameWithStats extends Game {
+  sessionCount: number;
+  lastPlayedAt: string | null;
+}
+
 export interface GameRequest {
   name: string;
   minPlayers: number;
@@ -43,31 +52,55 @@ export interface SessionSummary {
   sessionId: number;
   gameId: number;
   gameName: string;
+  minPlayers: number;
+  maxPlayers: number;
+  createdByPlayerId: number | null;
+  createdByNickname: string | null;
   playedAt: string;
   status: SessionStatus;
   finishedAt: string | null;
   notes: string | null;
   participantCount: number;
+  invitedCount: number;
   topScore: number | null;
+  playerNames: string | null;
   winners: string | null;
 }
 
 export interface Participant {
   playerId: number;
   nickname: string;
+  status: ParticipationStatus;
+  invitedByPlayerId: number | null;
+  invitedByNickname: string | null;
   score: number | null;
   isWinner: boolean;
+  updatedAt: string;
 }
 
 export interface SessionDetails extends SessionSummary {
   participants: Participant[];
+  myStatus: ParticipationStatus | null;
+  canEdit: boolean;
 }
 
 export interface CreateSessionRequest {
   gameId: number;
-  playerIds: number[];
+  invitePlayerIds: number[];
   playedAt: string | null;
   notes: string | null;
+}
+
+export interface Invitation {
+  sessionId: number;
+  gameId: number;
+  gameName: string;
+  playedAt: string;
+  invitedByPlayerId: number | null;
+  invitedByNickname: string | null;
+  invitedAt: string;
+  participantCount: number;
+  maxPlayers: number;
 }
 
 export interface PlayerHistoryItem {
@@ -76,6 +109,7 @@ export interface PlayerHistoryItem {
   gameName: string;
   playedAt: string;
   status: SessionStatus;
+  participationStatus: ParticipationStatus;
   score: number | null;
   isWinner: boolean;
   participantCount: number;
@@ -91,6 +125,15 @@ export interface LeaderboardEntry {
   lastRecalculatedAt: string;
 }
 
+export interface GameWinrate {
+  playerId: number;
+  nickname: string;
+  gameId: number;
+  gamesPlayed: number;
+  wins: number;
+  winRate: number;
+}
+
 export interface EveryNthScore {
   position: number;
   playerId: number;
@@ -102,10 +145,10 @@ export interface EveryNthScore {
 export interface SessionWinrate {
   playerId: number;
   nickname: string;
-  gameId: number | null;
-  gamesPlayed: number | null;
-  wins: number | null;
-  winRate: number | null;
+  gameId: number;
+  gamesPlayed: number;
+  wins: number;
+  winRate: number;
   overallWinRate: number;
 }
 

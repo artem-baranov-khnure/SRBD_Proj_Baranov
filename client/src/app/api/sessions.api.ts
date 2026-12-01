@@ -4,21 +4,33 @@ import { API_URL } from './api.config';
 import {
   CreateSessionRequest,
   EveryNthScore,
+  GameWinrate,
+  Invitation,
+  ParticipationStatus,
   SessionDetails,
   SessionStatus,
   SessionSummary,
   SessionWinrate,
 } from './models';
 
+export interface SessionQuery {
+  gameId?: number | null;
+  status?: SessionStatus | null;
+  playerId?: number | null;
+  mine?: boolean;
+  search?: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class SessionsApi {
   private http = inject(HttpClient);
   private url = `${API_URL}/sessions`;
 
-  getAll(gameId: number | null, status: SessionStatus | null) {
+  getAll(query: SessionQuery = {}) {
     let params = new HttpParams();
-    if (gameId !== null) params = params.set('gameId', gameId);
-    if (status !== null) params = params.set('status', status);
+    for (const [key, value] of Object.entries(query)) {
+      if (value !== null && value !== undefined && value !== '' && value !== false) params = params.set(key, value);
+    }
     return this.http.get<SessionSummary[]>(this.url, { params });
   }
 
@@ -38,16 +50,28 @@ export class SessionsApi {
     return this.http.delete<void>(`${this.url}/${id}`);
   }
 
-  addParticipant(id: number, playerId: number, score: number | null) {
-    return this.http.post<SessionDetails>(`${this.url}/${id}/participants`, { playerId, score });
+  invite(id: number, playerId: number) {
+    return this.http.post<SessionDetails>(`${this.url}/${id}/invites`, { playerId });
   }
 
-  setScore(id: number, playerId: number, score: number) {
-    return this.http.put<SessionDetails>(`${this.url}/${id}/participants/${playerId}`, { score });
+  respond(id: number, accept: boolean) {
+    return this.http.post<SessionDetails>(`${this.url}/${id}/respond`, { accept });
+  }
+
+  leave(id: number) {
+    return this.http.post<void>(`${this.url}/${id}/leave`, {});
   }
 
   removeParticipant(id: number, playerId: number) {
     return this.http.delete<SessionDetails>(`${this.url}/${id}/participants/${playerId}`);
+  }
+
+  setScore(id: number, playerId: number, score: number) {
+    return this.http.put<SessionDetails>(`${this.url}/${id}/participants/${playerId}/score`, { score });
+  }
+
+  setRole(id: number, playerId: number, status: ParticipationStatus) {
+    return this.http.put<SessionDetails>(`${this.url}/${id}/participants/${playerId}/role`, { status });
   }
 
   finish(id: number) {
@@ -62,9 +86,17 @@ export class SessionsApi {
     return this.http.post<SessionWinrate[]>(`${this.url}/${id}/recalculate-winrates`, {});
   }
 
+  gameWinrates(id: number) {
+    return this.http.get<GameWinrate[]>(`${this.url}/${id}/game-winrates`);
+  }
+
   everyNthScore(id: number, step: number) {
     return this.http.get<EveryNthScore[]>(`${this.url}/${id}/every-nth-score`, {
       params: new HttpParams().set('step', step),
     });
+  }
+
+  invitations() {
+    return this.http.get<Invitation[]>(`${API_URL}/invitations`);
   }
 }

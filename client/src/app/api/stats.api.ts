@@ -24,6 +24,10 @@ export class UsersApi {
     return this.http.get<User[]>(`${API_URL}/users`);
   }
 
+  create(username: string, password: string, role: Role) {
+    return this.http.post<User>(`${API_URL}/users`, { username, password, role });
+  }
+
   setRole(id: number, role: Role) {
     return this.http.put<User>(`${API_URL}/users/${id}/role`, { role });
   }

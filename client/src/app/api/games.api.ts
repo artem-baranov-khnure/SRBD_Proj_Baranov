@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { API_URL } from './api.config';
-import { Game, GameRequest, LeaderboardEntry } from './models';
+import { Game, GameRequest, GameWithStats, LeaderboardEntry } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class GamesApi {
@@ -9,7 +9,7 @@ export class GamesApi {
   private url = `${API_URL}/games`;
 
   getAll() {
-    return this.http.get<Game[]>(this.url);
+    return this.http.get<GameWithStats[]>(this.url);
   }
 
   get(id: number) {
