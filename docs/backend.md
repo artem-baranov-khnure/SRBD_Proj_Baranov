@@ -7,70 +7,79 @@ All business rules live in the database (see `docs/database.md`); the API is a t
 ```
 dotnet run --launch-profile http     # http://localhost:5082, Swagger: /swagger
 ```
-Requires the DB deployed (`database/deploy_all.sql`). On startup an Admin user is created from `Seed:AdminUsername/AdminPassword` (`appsettings.Development.json`, default `admin` / `admin123`) if no admin exists.
+Requires the schema deployed (`database/deploy_all.sql`). On startup `DataSeeder` fills an **empty** database (no users) when `Seed:Enabled` is true (`appsettings.Development.json`): admin `admin`/`admin123`, players `artem, olena, max, iryna, dmytro, sofia, taras` with password `player123`, 6 games, 13 sessions (finished ones, in-progress ones and pending invitations).
 
 ## Structure
 | Path | Purpose |
 |---|---|
-| `Program.cs` | DI, JWT bearer, CORS (`Cors:Origins`), Swagger with bearer auth, middleware order |
+| `Program.cs` | DI, JWT bearer (rejects tokens without `playerId`), enums as strings in JSON, CORS (`Cors:Origins`), Swagger, seeding |
 | `Data/SqlConnectionFactory.cs` | Creates `SqlConnection` from `ConnectionStrings:Default` |
+| `Data/DataSeeder.cs` | Seeds an empty DB through the repositories (`Seed:*` options) |
 | `Middleware/DbExceptionMiddleware.cs` | Converts exceptions to ProblemDetails (first in pipeline) |
-| `Auth/JwtTokenService.cs` | `JwtOptions` + token creation (claims: sub, NameIdentifier, Name, Role) |
-| `Auth/AdminSeeder.cs` | Seeds first admin (BCrypt hash) |
-| `Models/Entities.cs` | Read models mapped by Dapper (property names = SQL column names) |
+| `Auth/JwtTokenService.cs` | `JwtOptions` + token creation (claims: sub, NameIdentifier, Name, Role, `playerId`) |
+| `Auth/CurrentUser.cs` | `User.GetPlayerId()`, `IsAdmin()`, `GetSessionActor()` (admin → `null` actor = bypass editor check) |
+| `Models/Entities.cs` | Read models (property names = SQL column names) + `ParticipationStatus` enum |
 | `Models/Requests.cs` | Request records with DataAnnotations validation |
 | `Repositories/*Repository.cs` | One per area; SQL text, `CommandType.StoredProcedure` for procs, `SELECT dbo.fn_...` for functions |
 | `Controllers/*Controller.cs` | Thin controllers |
 | `SRBD_Proj_Baranov.http` | Sample request for every endpoint |
 
-Package note: `Microsoft.Data.SqlClient` is pinned to 6.1.x — 7+/8.x have no net8.0 build and throw "not supported on this platform".
+Package note: `Microsoft.Data.SqlClient` is pinned to 6.1.x — 7+/8.x have no net8.0 build.
+Dapper note: enum parameters must be passed as `.ToString()` (Dapper sends enums as ints); reading string columns into enums works.
 
-## Auth
+## Auth & permissions
 - JWT bearer; global fallback policy requires an authenticated user.
-- `[AllowAnonymous]`: `POST /api/auth/login`, `POST /api/auth/register` (new users get role `User`).
-- Writes / recalculations: `[Authorize(Roles = "Admin")]`. Reads: any logged-in user.
-- Config: `Jwt:Issuer`, `Jwt:Audience`, `Jwt:Key` (≥ 32 chars, set in Development config), `Jwt:ExpiresMinutes`.
-- Response of login/register: `{ token, expiresAt, user: { userId, username, role, playerId, createdAt } }`.
+- `[AllowAnonymous]`: `POST /api/auth/login`, `POST /api/auth/register` (creates user + player, role `User`).
+- Every user acts as their player (`playerId` claim). Session permissions are checked **in the DB** via the actor parameter: editors of a session may manage it; admins (`Role = Admin`) pass a NULL actor and can manage any session.
+- Admin-only: games catalog writes, deleting players, `/api/users/*`, `stats/recalculate-all`.
+- Config: `Jwt:Issuer`, `Jwt:Audience`, `Jwt:Key` (≥ 32 chars), `Jwt:ExpiresMinutes`.
+- Login/register response: `{ token, expiresAt, user: { userId, username, role, playerId, nickname, createdAt } }`.
 
 ## Error handling (`DbExceptionMiddleware`)
 Responses are `application/problem+json` (`title`, `status`, `detail`, `instance`, `sqlErrorNumber`).
 | Source | HTTP |
 |---|---|
+| `SqlException` 50020 (not an editor) | 403 |
 | `SqlException` 50000–50099 (custom `THROW`) | 400, `detail` = DB message |
 | 2627 / 2601 unique violation | 409 |
 | 547 FK / CHECK violation | 409 |
-| other `SqlException` | 500 (message only in Development) |
-| any other exception | 500 |
-Model validation errors use the default `[ApiController]` 400 ValidationProblemDetails.
+| other `SqlException` / any exception | 500 (message only in Development) |
 
 ## Endpoints (all under `/api`)
-| Method & route | Role | DB object |
+| Method & route | Who | DB object |
 |---|---|---|
-| POST `auth/register`, POST `auth/login` | anon | `AppUsers` |
+| POST `auth/register`, POST `auth/login` | anon | `usp_RegisterUser`, `AppUsers` |
 | GET `auth/me` | any | `AppUsers` |
-| GET `users`, PUT `users/{id}/role` | Admin | `AppUsers` |
+| GET `users`, POST `users`, PUT `users/{id}/role` | Admin | `AppUsers`, `usp_RegisterUser` |
 | GET `players`, GET `players/{id}` | any | `Players` |
-| POST/PUT/DELETE `players[/{id}]` | Admin | `Players` |
+| PUT `players/{id}` (rename) | self / Admin | `Players` |
+| DELETE `players/{id}` | Admin | `Players` (cascades the account) |
 | GET `players/{id}/most-won-game` (204 if none) | any | `fn_GetPlayerMostWonGameId` (task 2.1) |
 | GET `players/{id}/history` | any | `fn_GetPlayerHistory` |
 | GET `players/{id}/winrate?gameId=` | any | `fn_GetPlayerWinRate` |
-| GET `games`, GET `games/{id}` | any | `Games` |
+| GET `games` (with sessionCount, lastPlayedAt), GET `games/{id}` | any | `Games` |
 | POST/PUT/DELETE `games[/{id}]` | Admin | `Games` |
 | GET `games/{id}/leaderboard` | any | `fn_GetGameLeaderboard` |
-| GET `sessions?gameId=&status=` , GET `sessions/{id}` | any | `vw_SessionSummary` + participants |
-| POST `sessions` `{gameId, playerIds[], playedAt?, notes?}` | Admin | `usp_CreateGameSession` |
-| PUT `sessions/{id}` `{playedAt, notes}` | Admin | `GameSessions` |
-| DELETE `sessions/{id}` | Admin | `usp_DeleteSession` |
-| POST `sessions/{id}/participants` `{playerId, score?}` | Admin | `usp_AddParticipant` |
-| PUT `sessions/{id}/participants/{playerId}` `{score}` | Admin | `usp_SetParticipantScore` |
-| DELETE `sessions/{id}/participants/{playerId}` | Admin | `usp_RemoveParticipant` + trigger (task 2.4) |
-| POST `sessions/{id}/finish` / `reopen` | Admin | `usp_FinishSession` / `usp_ReopenSession` |
-| POST `sessions/{id}/recalculate-winrates` | Admin | `usp_RecalculateWinratesForSession` (task 2.2) |
+| GET `invitations` | any (own) | `fn_GetPlayerInvitations` |
+| GET `sessions?gameId=&status=&playerId=&mine=&search=` | any | `vw_SessionSummary` |
+| GET `sessions/{id}` (participants + `myStatus`, `canEdit`) | any | `vw_SessionSummary` + participants |
+| POST `sessions` `{gameId, invitePlayerIds[], playedAt?, notes?}` | any (becomes Editor) | `usp_CreateGameSession` |
+| PUT `sessions/{id}` `{playedAt, notes}` | editor | `usp_UpdateSessionDetails` |
+| DELETE `sessions/{id}` | editor | `usp_DeleteSession` |
+| POST `sessions/{id}/invites` `{playerId}` | editor | `usp_InvitePlayer` |
+| POST `sessions/{id}/respond` `{accept}` | invitee | `usp_RespondToInvitation` |
+| POST `sessions/{id}/leave` | participant | `usp_LeaveSession` |
+| DELETE `sessions/{id}/participants/{playerId}` | editor | `usp_RemoveParticipant` (+ last-editor trigger, task 2.4) |
+| PUT `sessions/{id}/participants/{playerId}/score` `{score}` | editor | `usp_SetParticipantScore` |
+| PUT `sessions/{id}/participants/{playerId}/role` `{status: Participant|Editor}` | editor | `usp_SetParticipantRole` |
+| POST `sessions/{id}/finish` / `reopen` | editor | `usp_FinishSession` / `usp_ReopenSession` |
+| POST `sessions/{id}/recalculate-winrates` | any | `usp_RecalculateWinratesForSession` (task 2.2) |
+| GET `sessions/{id}/game-winrates` | any | `fn_GetSessionGameWinrates` (per-game winrates) |
 | GET `sessions/{id}/every-nth-score?step=2` | any | `fn_GetEveryNthPlayerScore` (task 2.3); 400 if not finished / step < 1 |
 | GET `stats/players` | any | `vw_PlayerOverallStats` |
 | POST `stats/recalculate-all` | Admin | `usp_RecalculateAllStats` |
 
-Session mutation endpoints return the updated session details.
+"editor" = Editor of that session or Admin. Session mutation endpoints return the updated session details.
 
 ## Adding a feature
 1. Add/alter the DB object in `database/` and redeploy.

@@ -2,17 +2,17 @@
 # Paste the token from the login response here
 @token = paste-token-here
 
-### Login (seeded admin from appsettings.Development.json)
+### Login (seeded: admin/admin123, artem|olena|max|iryna|dmytro|sofia|taras / player123)
 POST {{host}}/api/auth/login
 Content-Type: application/json
 
-{ "username": "admin", "password": "admin123" }
+{ "username": "artem", "password": "player123" }
 
-### Register
+### Register (creates a user and a player)
 POST {{host}}/api/auth/register
 Content-Type: application/json
 
-{ "username": "viewer", "password": "viewer123", "playerId": null }
+{ "username": "newplayer", "password": "secret123" }
 
 ### Current user
 GET {{host}}/api/auth/me
@@ -21,6 +21,13 @@ Authorization: Bearer {{token}}
 ### Users (admin)
 GET {{host}}/api/users
 Authorization: Bearer {{token}}
+
+### Create user (admin)
+POST {{host}}/api/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "username": "guest", "password": "guest123", "role": "User" }
 
 ### Change role (admin)
 PUT {{host}}/api/users/2/role
@@ -34,37 +41,30 @@ GET {{host}}/api/players
 Authorization: Bearer {{token}}
 
 ###
-GET {{host}}/api/players/1
+GET {{host}}/api/players/2
 Authorization: Bearer {{token}}
 
-###
-POST {{host}}/api/players
-Authorization: Bearer {{token}}
-Content-Type: application/json
-
-{ "nickname": "NewPlayer" }
-
-###
-PUT {{host}}/api/players/8
+### Rename (self or admin)
+PUT {{host}}/api/players/2
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
-{ "nickname": "RenamedPlayer" }
+{ "nickname": "artem" }
 
-###
-DELETE {{host}}/api/players/8
+### Delete player and account (admin)
+DELETE {{host}}/api/players/9
 Authorization: Bearer {{token}}
 
 ### Task 2.1 - most won game (fn_GetPlayerMostWonGameId)
-GET {{host}}/api/players/1/most-won-game
+GET {{host}}/api/players/2/most-won-game
 Authorization: Bearer {{token}}
 
 ### Player history (fn_GetPlayerHistory)
-GET {{host}}/api/players/1/history
+GET {{host}}/api/players/2/history
 Authorization: Bearer {{token}}
 
 ### Player winrate (fn_GetPlayerWinRate), omit gameId for overall
-GET {{host}}/api/players/1/winrate?gameId=1
+GET {{host}}/api/players/2/winrate?gameId=1
 Authorization: Bearer {{token}}
 
 ### Games
@@ -75,78 +75,104 @@ Authorization: Bearer {{token}}
 GET {{host}}/api/games/1
 Authorization: Bearer {{token}}
 
-###
+### Create game (admin)
 POST {{host}}/api/games
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
-{ "name": "Splendor", "minPlayers": 2, "maxPlayers": 4, "description": "Gem trading" }
+{ "name": "Codenames", "minPlayers": 4, "maxPlayers": 8, "description": "Word guessing in teams" }
 
-###
-PUT {{host}}/api/games/6
+### Update game (admin)
+PUT {{host}}/api/games/7
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
-{ "name": "Splendor", "minPlayers": 2, "maxPlayers": 4, "description": "Gem trading engine builder" }
+{ "name": "Codenames", "minPlayers": 2, "maxPlayers": 8, "description": "Word guessing in teams" }
 
-###
-DELETE {{host}}/api/games/6
+### Delete game (admin)
+DELETE {{host}}/api/games/7
 Authorization: Bearer {{token}}
 
 ### Leaderboard (fn_GetGameLeaderboard)
 GET {{host}}/api/games/1/leaderboard
 Authorization: Bearer {{token}}
 
-### Sessions (vw_SessionSummary), optional ?gameId=&status=Finished|InProgress
-GET {{host}}/api/sessions
+### My pending invitations (fn_GetPlayerInvitations)
+GET {{host}}/api/invitations
+Authorization: Bearer {{token}}
+
+### Sessions (vw_SessionSummary): gameId, status=InProgress|Finished, playerId, mine=true, search
+GET {{host}}/api/sessions?mine=true&search=catan
 Authorization: Bearer {{token}}
 
 ###
-GET {{host}}/api/sessions/1
+GET {{host}}/api/sessions/13
 Authorization: Bearer {{token}}
 
-### Create (usp_CreateGameSession)
+### Create - caller becomes Editor, others are Invited (usp_CreateGameSession)
 POST {{host}}/api/sessions
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
-{ "gameId": 1, "playerIds": [1, 2, 3], "playedAt": null, "notes": "Friday game" }
+{ "gameId": 1, "invitePlayerIds": [3, 4], "playedAt": null, "notes": "Friday game" }
 
-###
-PUT {{host}}/api/sessions/10
+### Update details - editor (usp_UpdateSessionDetails)
+PUT {{host}}/api/sessions/13
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
-{ "playedAt": "2026-11-02T19:00:00", "notes": "Updated notes" }
+{ "playedAt": "2026-12-07T18:00:00", "notes": "Bring snacks" }
 
-### Delete (usp_DeleteSession)
-DELETE {{host}}/api/sessions/11
+### Delete - editor (usp_DeleteSession)
+DELETE {{host}}/api/sessions/14
 Authorization: Bearer {{token}}
 
-### Add participant (usp_AddParticipant)
-POST {{host}}/api/sessions/10/participants
-Authorization: Bearer {{token}}
-Content-Type: application/json
-
-{ "playerId": 4, "score": null }
-
-### Set score (usp_SetParticipantScore)
-PUT {{host}}/api/sessions/10/participants/1
+### Invite - editor (usp_InvitePlayer)
+POST {{host}}/api/sessions/13/invites
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
-{ "score": 100 }
+{ "playerId": 4 }
 
-### Task 2.4 - remove participant (usp_RemoveParticipant, last one blocked by trigger)
-DELETE {{host}}/api/sessions/10/participants/4
+### Accept / decline own invitation (usp_RespondToInvitation)
+POST {{host}}/api/sessions/13/respond
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "accept": true }
+
+### Leave (usp_LeaveSession)
+POST {{host}}/api/sessions/13/leave
 Authorization: Bearer {{token}}
 
-### Finish (usp_FinishSession)
-POST {{host}}/api/sessions/10/finish
+### Task 2.4 - remove player / cancel invite - editor (usp_RemoveParticipant; last editor blocked by trigger)
+DELETE {{host}}/api/sessions/13/participants/4
 Authorization: Bearer {{token}}
 
-### Reopen (usp_ReopenSession)
-POST {{host}}/api/sessions/10/reopen
+### Set score - editor (usp_SetParticipantScore)
+PUT {{host}}/api/sessions/13/participants/2/score
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "score": 10 }
+
+### Change role - editor (usp_SetParticipantRole)
+PUT {{host}}/api/sessions/13/participants/2/role
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "status": "Editor" }
+
+### Finish - editor (usp_FinishSession)
+POST {{host}}/api/sessions/13/finish
+Authorization: Bearer {{token}}
+
+### Reopen - editor (usp_ReopenSession)
+POST {{host}}/api/sessions/13/reopen
+Authorization: Bearer {{token}}
+
+### Per-game winrates of the session's players (fn_GetSessionGameWinrates)
+GET {{host}}/api/sessions/13/game-winrates
 Authorization: Bearer {{token}}
 
 ### Task 2.2 - recalculate winrates for session (usp_RecalculateWinratesForSession)
@@ -161,6 +187,6 @@ Authorization: Bearer {{token}}
 GET {{host}}/api/stats/players
 Authorization: Bearer {{token}}
 
-### Recalculate all (usp_RecalculateAllStats)
+### Recalculate all - admin (usp_RecalculateAllStats)
 POST {{host}}/api/stats/recalculate-all
 Authorization: Bearer {{token}}
