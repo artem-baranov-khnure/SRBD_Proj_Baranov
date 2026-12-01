@@ -39,8 +39,7 @@ const statusOrder: Record<SessionStatus, number> = { Planned: 0, InProgress: 1, 
 
       <div class="toolbar-row">
         <mat-form-field appearance="outline" class="search compact">
-          <mat-label>Search game, player or notes</mat-label>
-          <input matInput [ngModel]="search()" (ngModelChange)="search.set($event)" />
+          <input matInput placeholder="Search game, player or notes" [ngModel]="search()" (ngModelChange)="search.set($event)" />
           @if (search()) {
             <button matSuffix mat-icon-button (click)="search.set('')" aria-label="Clear"><mat-icon>close</mat-icon></button>
           }

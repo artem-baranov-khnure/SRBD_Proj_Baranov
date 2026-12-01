@@ -25,8 +25,7 @@ import { CreateUserDialog, CreateUserResult } from './create-user-dialog';
 
       <div class="toolbar-row">
         <mat-form-field appearance="outline" class="search compact">
-          <mat-label>Search users</mat-label>
-          <input matInput [ngModel]="search()" (ngModelChange)="search.set($event)" />
+          <input matInput placeholder="Search users" [ngModel]="search()" (ngModelChange)="search.set($event)" />
         </mat-form-field>
         <mat-button-toggle-group [ngModel]="roleFilter()" (ngModelChange)="roleFilter.set($event)" aria-label="Role">
           <mat-button-toggle [value]="null">All</mat-button-toggle>

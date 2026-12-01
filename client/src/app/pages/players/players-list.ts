@@ -27,8 +27,7 @@ type SortKey = 'name' | 'winRate' | 'games' | 'wins';
 
       <div class="toolbar-row">
         <mat-form-field appearance="outline" class="search compact">
-          <mat-label>Search players</mat-label>
-          <input matInput [ngModel]="search()" (ngModelChange)="search.set($event)" />
+          <input matInput placeholder="Search players" [ngModel]="search()" (ngModelChange)="search.set($event)" />
         </mat-form-field>
         <mat-form-field appearance="outline" class="compact">
           <mat-label>Sort by</mat-label>

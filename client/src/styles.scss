@@ -13,6 +13,41 @@ html {
     ),
     density: -2,
   ));
+
+  @include mat.form-field-overrides((
+    outlined-outline-color: #d6dad6,
+    outlined-hover-outline-color: #aeb6b0,
+    outlined-focus-outline-color: #1e6b4e,
+    outlined-focus-outline-width: 1.5px,
+    outlined-container-shape: 8px,
+    outlined-label-text-color: #69716c,
+    outlined-label-text-size: 14px,
+    outlined-input-text-placeholder-color: #8a918c,
+    container-text-size: 14px,
+  ));
+
+  @include mat.select-overrides((
+    trigger-text-size: 14px,
+    enabled-arrow-color: #69716c,
+  ));
+
+  @include mat.button-toggle-overrides((
+    shape: 8px,
+    height: 40px,
+    divider-color: #d6dad6,
+    label-text-size: 14px,
+    selected-state-background-color: #e6f0eb,
+    selected-state-text-color: #1e6b4e,
+  ));
+
+  @include mat.dialog-overrides((
+    container-shape: 12px,
+  ));
+
+  @include mat.chips-overrides((
+    container-shape-radius: 8px,
+    outline-color: #d6dad6,
+  ));
 }
 
 :root {
@@ -138,7 +173,7 @@ code {
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
   gap: 12px;
 }
 
@@ -234,9 +269,12 @@ code {
   width: 100%;
 }
 
-.dialog-form {
+.dialog-form,
+.mat-mdc-dialog-content.dialog-form {
   display: flex;
   flex-direction: column;
+  gap: 14px;
+  padding-top: 8px !important;
   min-width: min(420px, 80vw);
 }
 
@@ -340,6 +378,26 @@ code {
 .mat-mdc-form-field.compact .mat-mdc-form-field-subscript-wrapper {
   display: none;
 }
+
+.mat-mdc-text-field-wrapper.mdc-text-field--outlined {
+  background: var(--paper);
+  border-radius: 8px;
+}
+
+.mat-mdc-form-field.compact {
+  --mat-form-field-container-height: 40px;
+  --mat-form-field-container-vertical-padding: 8px;
+}
+
+.mat-button-toggle-group-appearance-standard {
+  border-color: #d6dad6 !important;
+  background: var(--paper);
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+
 
 .mat-expansion-panel {
   box-shadow: none !important;

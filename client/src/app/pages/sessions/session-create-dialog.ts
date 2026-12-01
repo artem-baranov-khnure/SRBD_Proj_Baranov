@@ -57,7 +57,7 @@ export function toLocalInput(date: Date): string {
       </button>
     </mat-dialog-actions>
   `,
-  styles: `.hint { font-size: 13px; margin: 0 0 16px; }`,
+  styles: `.hint { font-size: 13px; margin: 0; }`,
 })
 export class SessionCreateDialog implements OnInit {
   private ref = inject(MatDialogRef<SessionCreateDialog, CreateSessionRequest>);
