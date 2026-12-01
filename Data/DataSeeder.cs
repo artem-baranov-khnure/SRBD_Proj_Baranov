@@ -3,14 +3,6 @@ using SRBD_Proj_Baranov.Repositories;
 
 namespace SRBD_Proj_Baranov.Data;
 
-public class SeedOptions
-{
-    public bool Enabled { get; set; }
-    public string AdminUsername { get; set; } = "admin";
-    public string AdminPassword { get; set; } = "";
-    public string PlayerPassword { get; set; } = "";
-}
-
 // Seeds an empty database through the same repositories (and therefore the same procedures,
 // triggers and validation) that the API uses.
 public class DataSeeder(
@@ -31,8 +23,6 @@ public class DataSeeder(
         new("7 Wonders", 3, 7, "Draft cards to develop an ancient civilization."),
         new("Splendor", 2, 4, "Collect gems and build an engine of development cards.")
     ];
-
-    private record SeedSession(string Game, string PlayedAt, string Creator, (string Player, int? Score)[] Players, bool Finish, string[]? PendingInvites = null);
 
     private static readonly SeedSession[] Sessions =
     [

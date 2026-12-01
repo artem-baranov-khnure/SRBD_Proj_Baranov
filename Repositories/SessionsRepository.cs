@@ -5,8 +5,6 @@ using SRBD_Proj_Baranov.Models;
 
 namespace SRBD_Proj_Baranov.Repositories;
 
-public record SessionFilter(int? GameId, string? Status, int? ParticipantPlayerId, string? Search);
-
 public class SessionsRepository(SqlConnectionFactory db)
 {
     public async Task<IEnumerable<SessionSummary>> GetAllAsync(SessionFilter filter)

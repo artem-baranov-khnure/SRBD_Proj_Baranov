@@ -14,15 +14,18 @@ Requires the schema deployed (`database/deploy_all.sql`). On startup `DataSeeder
 |---|---|
 | `Program.cs` | DI, JWT bearer (rejects tokens without `playerId`), enums as strings in JSON, CORS (`Cors:Origins`), Swagger, seeding |
 | `Data/SqlConnectionFactory.cs` | Creates `SqlConnection` from `ConnectionStrings:Default` |
-| `Data/DataSeeder.cs` | Seeds an empty DB through the repositories (`Seed:*` options) |
+| `Data/DataSeeder.cs` | Seeds an empty DB through the repositories (`Seed:*` options in `SeedOptions`, rows as `SeedSession`) |
 | `Middleware/DbExceptionMiddleware.cs` | Converts exceptions to ProblemDetails (first in pipeline) |
-| `Auth/JwtTokenService.cs` | `JwtOptions` + token creation (claims: sub, NameIdentifier, Name, Role, `playerId`) |
+| `Auth/JwtOptions.cs`, `Auth/JwtTokenService.cs` | JWT config + token creation (claims: sub, NameIdentifier, Name, Role, `playerId`) |
 | `Auth/CurrentUser.cs` | `User.GetPlayerId()`, `IsAdmin()`, `GetSessionActor()` (admin → `null` actor = bypass editor check) |
-| `Models/Entities.cs` | Read models (property names = SQL column names) + `ParticipationStatus` enum |
-| `Models/Requests.cs` | Request records with DataAnnotations validation |
-| `Repositories/*Repository.cs` | One per area; SQL text, `CommandType.StoredProcedure` for procs, `SELECT dbo.fn_...` for functions |
+| `Models/Entities/*.cs` | Read models (property names = SQL column names) + `ParticipationStatus` enum |
+| `Models/Requests/*.cs` | Request records with DataAnnotations validation |
+| `Models/Responses/*.cs` | `AuthResponse`, `UserDto`, `WinRateResponse` |
+| `Repositories/*Repository.cs` | One per area (`SessionFilter` = sessions list query); SQL text, `CommandType.StoredProcedure` for procs, `SELECT dbo.fn_...` for functions |
 | `Controllers/*Controller.cs` | Thin controllers |
 | `SRBD_Proj_Baranov.http` | Sample request for every endpoint |
+
+Convention: **one type per file**, file named after the type. All model files use the `SRBD_Proj_Baranov.Models` namespace regardless of subfolder.
 
 Package note: `Microsoft.Data.SqlClient` is pinned to 6.1.x — 7+/8.x have no net8.0 build.
 Dapper note: enum parameters must be passed as `.ToString()` (Dapper sends enums as ints); reading string columns into enums works.
@@ -83,5 +86,5 @@ Responses are `application/problem+json` (`title`, `status`, `detail`, `instance
 
 ## Adding a feature
 1. Add/alter the DB object in `database/` and redeploy.
-2. Add a model in `Models/`, a repository method, a controller action.
+2. Add a model in `Models/` (own file), a repository method, a controller action.
 3. Add a sample to `SRBD_Proj_Baranov.http` and update this file.
