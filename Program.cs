@@ -33,13 +33,26 @@ public class Program
 
         builder.Services
             .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-            .AddJwtBearer(o => o.TokenValidationParameters = new TokenValidationParameters
+            .AddJwtBearer(o =>
             {
-                ValidIssuer = jwt.Issuer,
-                ValidAudience = jwt.Audience,
-                IssuerSigningKey = jwt.SigningKey(),
-                ValidateIssuerSigningKey = true,
-                ClockSkew = TimeSpan.FromMinutes(1)
+                o.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidIssuer = jwt.Issuer,
+                    ValidAudience = jwt.Audience,
+                    IssuerSigningKey = jwt.SigningKey(),
+                    ValidateIssuerSigningKey = true,
+                    ClockSkew = TimeSpan.FromMinutes(1)
+                };
+                // Tokens issued before users were linked to players have no playerId claim.
+                o.Events = new JwtBearerEvents
+                {
+                    OnTokenValidated = ctx =>
+                    {
+                        if (ctx.Principal?.FindFirst(CurrentUser.PlayerIdClaim) is null)
+                            ctx.Fail("Token is missing the player claim.");
+                        return Task.CompletedTask;
+                    }
+                };
             });
         builder.Services.AddAuthorization(o =>
             o.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
