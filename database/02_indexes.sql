@@ -31,7 +31,7 @@ GO
 DROP INDEX IF EXISTS IX_SessionParticipants_Invited ON dbo.SessionParticipants;
 CREATE NONCLUSTERED INDEX IX_SessionParticipants_Invited
     ON dbo.SessionParticipants (PlayerId, SessionId)
-    INCLUDE (InvitedByPlayerId, UpdatedAt)
+    INCLUDE (InvitedByPlayerId)
     WHERE Status = 'Invited';
 GO
 

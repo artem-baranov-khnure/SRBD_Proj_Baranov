@@ -28,9 +28,9 @@ export class AuthService {
       .pipe(tap((r) => this.store(r)));
   }
 
-  updateNickname(nickname: string) {
+  updateUsername(username: string) {
     const current = this.session();
-    if (current) this.store({ ...current, user: { ...current.user, nickname } });
+    if (current) this.store({ ...current, user: { ...current.user, username } });
   }
 
   logout() {

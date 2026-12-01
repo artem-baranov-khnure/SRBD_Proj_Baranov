@@ -17,9 +17,9 @@ import { Avatar } from './avatar';
       <mat-chip-grid #grid>
         @for (p of selectedPlayers(); track p.playerId) {
           <mat-chip-row (removed)="remove(p.playerId)">
-            <app-avatar matChipAvatar [name]="p.nickname" [size]="24" />
-            {{ p.nickname }}
-            <button matChipRemove [attr.aria-label]="'Remove ' + p.nickname"><mat-icon>cancel</mat-icon></button>
+            <app-avatar matChipAvatar [name]="p.username" [size]="24" />
+            {{ p.username }}
+            <button matChipRemove [attr.aria-label]="'Remove ' + p.username"><mat-icon>cancel</mat-icon></button>
           </mat-chip-row>
         }
         <input placeholder="Type a name…" [ngModel]="query()" (ngModelChange)="query.set($event)"
@@ -28,7 +28,7 @@ import { Avatar } from './avatar';
       <mat-autocomplete #auto (optionSelected)="add($event)">
         @for (p of options(); track p.playerId) {
           <mat-option [value]="p.playerId">
-            <span class="option-row"><app-avatar [name]="p.nickname" [size]="24" /> {{ p.nickname }}</span>
+            <span class="option-row"><app-avatar [name]="p.username" [size]="24" /> {{ p.username }}</span>
           </mat-option>
         }
       </mat-autocomplete>
@@ -59,7 +59,7 @@ export class PlayerPicker {
     const q = this.query().toString().toLowerCase().trim();
     const taken = new Set([...this.selected(), ...this.exclude()]);
     return this.players()
-      .filter((p) => !taken.has(p.playerId) && p.nickname.toLowerCase().includes(q))
+      .filter((p) => !taken.has(p.playerId) && p.username.toLowerCase().includes(q))
       .slice(0, 20);
   });
 

@@ -10,10 +10,10 @@ SET NOCOUNT ON;
 GO
 
 PRINT '=== 2.1 fn_GetPlayerMostWonGameId ===';
-SELECT p.PlayerId, p.Nickname, g.Name AS MostWonGame
-FROM dbo.Players p
-LEFT JOIN dbo.Games g ON g.GameId = dbo.fn_GetPlayerMostWonGameId(p.PlayerId)
-ORDER BY p.PlayerId;
+SELECT u.PlayerId, u.Username, g.Name AS MostWonGame
+FROM dbo.AppUsers u
+LEFT JOIN dbo.Games g ON g.GameId = dbo.fn_GetPlayerMostWonGameId(u.PlayerId)
+ORDER BY u.PlayerId;
 GO
 
 PRINT '=== 2.2 usp_RecalculateWinratesForSession (session 1) ===';
@@ -102,10 +102,10 @@ END CATCH;
 GO
 
 PRINT '=== scalar / table functions ===';
-SELECT p.Nickname,
-       dbo.fn_GetPlayerWinRate(p.PlayerId, NULL) AS OverallWinRate,
-       dbo.fn_GetPlayerWinRate(p.PlayerId, 1) AS CatanWinRate
-FROM dbo.Players p;
+SELECT u.Username,
+       dbo.fn_GetPlayerWinRate(u.PlayerId, NULL) AS OverallWinRate,
+       dbo.fn_GetPlayerWinRate(u.PlayerId, 1) AS CatanWinRate
+FROM dbo.AppUsers u;
 SELECT * FROM dbo.fn_GetPlayerHistory(2) ORDER BY PlayedAt;
 SELECT * FROM dbo.fn_GetGameLeaderboard(1) ORDER BY [Rank];
 SELECT * FROM dbo.fn_GetSessionGameWinrates(11);

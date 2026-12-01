@@ -46,8 +46,8 @@ type SortKey = 'winRate' | 'wins' | 'games';
           @for (p of podium(); track p.stat.playerId) {
             <a class="tile clickable step" [class.first]="p.place === 1" [routerLink]="['/players', p.stat.playerId]">
               <span class="place">{{ p.place }}</span>
-              <app-avatar [name]="p.stat.nickname" [size]="40" />
-              <strong>{{ p.stat.nickname }}</strong>
+              <app-avatar [name]="p.stat.username" [size]="40" />
+              <strong>{{ p.stat.username }}</strong>
               <span class="metric">{{ metric(p.stat) }}</span>
             </a>
           }
@@ -59,8 +59,8 @@ type SortKey = 'winRate' | 'wins' | 'games';
           @for (s of rest(); track s.stat.playerId) {
             <a class="list-row clickable" [routerLink]="['/players', s.stat.playerId]" [class.me]="s.stat.playerId === auth.user()?.playerId">
               <span class="rank">{{ s.place }}</span>
-              <app-avatar [name]="s.stat.nickname" [size]="28" />
-              <span class="name">{{ s.stat.nickname }}</span>
+              <app-avatar [name]="s.stat.username" [size]="28" />
+              <span class="name">{{ s.stat.username }}</span>
               <div class="bar"><div class="winrate-bar"><div [style.width.%]="s.stat.winRate"></div></div></div>
               <span class="muted cell">{{ s.stat.totalWins }} W, {{ s.stat.totalLosses }} L</span>
               <span class="muted cell">{{ s.stat.distinctGamesPlayed }} games</span>
@@ -115,7 +115,7 @@ export class StatsPage implements OnInit {
   podium = computed(() => this.ranked().slice(0, 3));
   rest = computed(() => {
     const q = this.search().toLowerCase().trim();
-    return q ? this.ranked().filter((r) => r.stat.nickname.toLowerCase().includes(q)) : this.ranked().slice(3);
+    return q ? this.ranked().filter((r) => r.stat.username.toLowerCase().includes(q)) : this.ranked().slice(3);
   });
 
   ngOnInit() {

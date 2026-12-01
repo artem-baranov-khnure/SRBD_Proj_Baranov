@@ -10,7 +10,7 @@
           @if (s.myStatus) { <span>Your role: {{ s.myStatus }}</span> }
           <span>{{ s.playedAt | date: 'EEEE, MMM d, y, HH:mm' }}</span>
           <span>{{ active().length }} of {{ s.maxPlayers }} players, min {{ s.minPlayers }}</span>
-          @if (s.createdByNickname) { <span>Hosted by {{ s.createdByNickname }}</span> }
+          @if (s.createdByUsername) { <span>Hosted by {{ s.createdByUsername }}</span> }
           @if (s.finishedAt) { <span>Finished {{ s.finishedAt | date: 'MMM d, HH:mm' }}</span> }
         </div>
         @if (s.notes) { <p class="notes">{{ s.notes }}</p> }
@@ -38,7 +38,7 @@
 
     @if (s.myStatus === 'Invited') {
       <section class="banner">
-        <div><strong>{{ myRow()?.invitedByNickname ?? 'Someone' }}</strong> invited you to this game.</div>
+        <div><strong>{{ myRow()?.invitedByUsername ?? 'Someone' }}</strong> invited you to this game.</div>
         <span class="spacer"></span>
         <button mat-button (click)="respond(false)">Decline</button>
         <button mat-flat-button (click)="respond(true)">Join game</button>
@@ -66,10 +66,10 @@
         @let wr = winrateFor().get(p.playerId);
         <div class="list-row player-row" [class.winner]="p.isWinner" [class.me]="isMe(p)">
           <div class="place">{{ p.score !== null ? place : '–' }}</div>
-          <app-avatar [name]="p.nickname" [size]="36" />
+          <app-avatar [name]="p.username" [size]="36" />
           <div class="who">
             <div class="row wrap">
-              <a class="name" [routerLink]="['/players', p.playerId]">{{ p.nickname }}</a>
+              <a class="name" [routerLink]="['/players', p.playerId]">{{ p.username }}</a>
               @if (isMe(p)) { <span class="muted small">you</span> }
               @if (p.isWinner) { <span class="pill trophy">Winner</span> }
               @if (p.status === 'Editor') { <app-role-chip [status]="p.status" /> }
@@ -83,7 +83,7 @@
             @if (editable()) {
               <button mat-icon-button (click)="bump(p, -1)" aria-label="Decrease score"><mat-icon>remove</mat-icon></button>
               <input type="number" class="score-input" [ngModel]="scoreValue(p)" (ngModelChange)="draft(p, $event)"
-                     (blur)="saveScore(p)" (keyup.enter)="saveScore(p)" placeholder="–" [attr.aria-label]="'Score of ' + p.nickname" />
+                     (blur)="saveScore(p)" (keyup.enter)="saveScore(p)" placeholder="–" [attr.aria-label]="'Score of ' + p.username" />
               <button mat-icon-button (click)="bump(p, 1)" aria-label="Increase score"><mat-icon>add</mat-icon></button>
             } @else {
               <span class="score-value" [class.muted]="p.score === null">{{ p.score ?? '–' }}</span>
@@ -110,9 +110,9 @@
       <div class="list">
         @for (p of invited(); track p.playerId) {
           <div class="list-row">
-            <app-avatar [name]="p.nickname" [size]="28" />
-            <span>{{ p.nickname }}</span>
-            <span class="muted small">invited by {{ p.invitedByNickname ?? '–' }}</span>
+            <app-avatar [name]="p.username" [size]="28" />
+            <span>{{ p.username }}</span>
+            <span class="muted small">invited by {{ p.invitedByUsername ?? '–' }}</span>
             <span class="spacer"></span>
             <app-role-chip status="Invited" />
             @if (editable()) {
@@ -123,8 +123,8 @@
         @if (s.canEdit && !finished()) {
           @for (p of declined(); track p.playerId) {
             <div class="list-row">
-              <app-avatar [name]="p.nickname" [size]="28" />
-              <span>{{ p.nickname }}</span>
+              <app-avatar [name]="p.username" [size]="28" />
+              <span>{{ p.username }}</span>
               <span class="spacer"></span>
               <app-role-chip status="Declined" />
               <button mat-button (click)="reinvite(p)" [disabled]="seatsLeft() <= 0">Invite again</button>
@@ -155,8 +155,8 @@
           @if (everyNth(); as rows) {
             <div class="mini-list">
               @for (r of rows; track r.playerId) {
-                <div class="row"><span class="muted">#{{ r.position }}</span><app-avatar [name]="r.nickname" [size]="24" />
-                  {{ r.nickname }}<span class="spacer"></span>{{ r.score }} pts</div>
+                <div class="row"><span class="muted">#{{ r.position }}</span><app-avatar [name]="r.username" [size]="24" />
+                  {{ r.username }}<span class="spacer"></span>{{ r.score }} pts</div>
               } @empty {
                 <span class="muted">No player at that position.</span>
               }
@@ -170,7 +170,7 @@
           @if (recalculated(); as rows) {
             <div class="mini-list">
               @for (r of rows; track r.playerId) {
-                <div class="row"><app-avatar [name]="r.nickname" [size]="24" />{{ r.nickname }}<span class="spacer"></span>
+                <div class="row"><app-avatar [name]="r.username" [size]="24" />{{ r.username }}<span class="spacer"></span>
                   {{ r.winRate | number: '1.0-1' }}% in this game, {{ r.overallWinRate | number: '1.0-1' }}% overall</div>
               }
             </div>

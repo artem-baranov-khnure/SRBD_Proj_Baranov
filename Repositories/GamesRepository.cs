@@ -59,6 +59,6 @@ public class GamesRepository(SqlConnectionFactory db)
     {
         await using var conn = db.Create();
         return await conn.QueryAsync<LeaderboardEntry>(
-            "SELECT * FROM dbo.fn_GetGameLeaderboard(@id) ORDER BY [Rank], Nickname", new { id });
+            "SELECT * FROM dbo.fn_GetGameLeaderboard(@id) ORDER BY [Rank], Username", new { id });
     }
 }

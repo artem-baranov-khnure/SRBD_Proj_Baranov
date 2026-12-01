@@ -7,6 +7,5 @@ public class AppUser
     public string PasswordHash { get; set; } = "";
     public string Role { get; set; } = "";
     public int PlayerId { get; set; }
-    public string Nickname { get; set; } = "";
     public DateTime CreatedAt { get; set; }
 }

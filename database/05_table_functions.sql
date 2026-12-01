@@ -36,15 +36,14 @@ RETURN
         g.Name AS GameName,
         gs.PlayedAt,
         sp.InvitedByPlayerId,
-        inv.Nickname AS InvitedByNickname,
-        sp.UpdatedAt AS InvitedAt,
+        inv.Username AS InvitedByUsername,
         (SELECT COUNT(*) FROM dbo.SessionParticipants x
           WHERE x.SessionId = gs.SessionId AND x.Status IN ('Participant', 'Editor')) AS ParticipantCount,
         g.MaxPlayers
     FROM dbo.SessionParticipants sp
     JOIN dbo.GameSessions gs ON gs.SessionId = sp.SessionId
     JOIN dbo.Games g ON g.GameId = gs.GameId
-    LEFT JOIN dbo.Players inv ON inv.PlayerId = sp.InvitedByPlayerId
+    LEFT JOIN dbo.AppUsers inv ON inv.PlayerId = sp.InvitedByPlayerId
     WHERE sp.PlayerId = @PlayerId
       AND sp.Status = 'Invited'
       AND gs.Status = 'InProgress';
@@ -57,13 +56,12 @@ RETURN
     SELECT
         RANK() OVER (ORDER BY s.WinRate DESC, s.Wins DESC) AS [Rank],
         s.PlayerId,
-        p.Nickname,
+        u.Username,
         s.GamesPlayed,
         s.Wins,
-        s.WinRate,
-        s.LastRecalculatedAt
+        s.WinRate
     FROM dbo.PlayerGameStats s
-    JOIN dbo.Players p ON p.PlayerId = s.PlayerId
+    JOIN dbo.AppUsers u ON u.PlayerId = s.PlayerId
     WHERE s.GameId = @GameId
       AND s.GamesPlayed > 0;
 GO
@@ -76,14 +74,14 @@ AS
 RETURN
     SELECT
         sp.PlayerId,
-        p.Nickname,
+        u.Username,
         gs.GameId,
         ISNULL(x.Played, 0) AS GamesPlayed,
         ISNULL(x.Wins, 0) AS Wins,
         CAST(CASE WHEN ISNULL(x.Played, 0) = 0 THEN 0 ELSE 100.0 * x.Wins / x.Played END AS DECIMAL(5,2)) AS WinRate
     FROM dbo.SessionParticipants sp
     JOIN dbo.GameSessions gs ON gs.SessionId = sp.SessionId
-    JOIN dbo.Players p ON p.PlayerId = sp.PlayerId
+    JOIN dbo.AppUsers u ON u.PlayerId = sp.PlayerId
     OUTER APPLY (
         SELECT COUNT(*) AS Played, SUM(CAST(h.IsWinner AS INT)) AS Wins
         FROM dbo.SessionParticipants h
@@ -104,7 +102,7 @@ RETURNS @Result TABLE
 (
     Position  INT          NOT NULL,
     PlayerId  INT          NOT NULL,
-    Nickname  NVARCHAR(50) NOT NULL,
+    Username  NVARCHAR(50) NOT NULL,
     Score     INT          NULL,
     IsWinner  BIT          NOT NULL
 )
@@ -116,30 +114,30 @@ BEGIN
 
     DECLARE @Position INT = 0,
             @PlayerId INT,
-            @Nickname NVARCHAR(50),
+            @Username NVARCHAR(50),
             @Score INT,
             @IsWinner BIT;
 
     DECLARE participant_cursor CURSOR LOCAL FAST_FORWARD FOR
-        SELECT sp.PlayerId, p.Nickname, sp.Score, sp.IsWinner
+        SELECT sp.PlayerId, u.Username, sp.Score, sp.IsWinner
         FROM dbo.SessionParticipants sp
-        JOIN dbo.Players p ON p.PlayerId = sp.PlayerId
+        JOIN dbo.AppUsers u ON u.PlayerId = sp.PlayerId
         WHERE sp.SessionId = @SessionId
           AND sp.Status IN ('Participant', 'Editor')
         ORDER BY sp.Score DESC, sp.PlayerId;
 
     OPEN participant_cursor;
-    FETCH NEXT FROM participant_cursor INTO @PlayerId, @Nickname, @Score, @IsWinner;
+    FETCH NEXT FROM participant_cursor INTO @PlayerId, @Username, @Score, @IsWinner;
 
     WHILE @@FETCH_STATUS = 0
     BEGIN
         SET @Position += 1;
 
         IF @Position % @Step = 0
-            INSERT INTO @Result (Position, PlayerId, Nickname, Score, IsWinner)
-            VALUES (@Position, @PlayerId, @Nickname, @Score, @IsWinner);
+            INSERT INTO @Result (Position, PlayerId, Username, Score, IsWinner)
+            VALUES (@Position, @PlayerId, @Username, @Score, @IsWinner);
 
-        FETCH NEXT FROM participant_cursor INTO @PlayerId, @Nickname, @Score, @IsWinner;
+        FETCH NEXT FROM participant_cursor INTO @PlayerId, @Username, @Score, @IsWinner;
     END;
 
     CLOSE participant_cursor;

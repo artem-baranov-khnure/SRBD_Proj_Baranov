@@ -7,8 +7,7 @@ namespace SRBD_Proj_Baranov.Repositories;
 
 public class UsersRepository(SqlConnectionFactory db)
 {
-    private const string SelectUsers =
-        "SELECT u.*, p.Nickname FROM dbo.AppUsers u JOIN dbo.Players p ON p.PlayerId = u.PlayerId";
+    private const string SelectUsers = "SELECT u.* FROM dbo.AppUsers u";
 
     public async Task<IEnumerable<AppUser>> GetAllAsync()
     {

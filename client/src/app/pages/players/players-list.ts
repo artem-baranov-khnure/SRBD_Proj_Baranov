@@ -45,9 +45,9 @@ type SortKey = 'name' | 'winRate' | 'games' | 'wins';
           @for (p of visible(); track p.playerId) {
             <div class="tile clickable player" (click)="open(p)">
               <div class="row">
-                <app-avatar [name]="p.nickname" [size]="36" />
+                <app-avatar [name]="p.username" [size]="36" />
                 <div>
-                  <h3 class="tile-title">{{ p.nickname }}</h3>
+                  <h3 class="tile-title">{{ p.username }}</h3>
                   @if (p.playerId === auth.user()?.playerId) { <span class="muted small">You</span> }
                 </div>
                 <span class="spacer"></span>
@@ -94,7 +94,7 @@ export class PlayersListPage implements OnInit {
 
   visible = computed(() => {
     const q = this.search().toLowerCase().trim();
-    const list = this.players().filter((p) => !q || p.nickname.toLowerCase().includes(q));
+    const list = this.players().filter((p) => !q || p.username.toLowerCase().includes(q));
     switch (this.sort()) {
       case 'winRate':
         return list.sort((a, b) => b.winRate - a.winRate || b.totalGames - a.totalGames);
@@ -103,7 +103,7 @@ export class PlayersListPage implements OnInit {
       case 'games':
         return list.sort((a, b) => b.totalGames - a.totalGames);
       default:
-        return list.sort((a, b) => a.nickname.localeCompare(b.nickname));
+        return list.sort((a, b) => a.username.localeCompare(b.username));
     }
   });
 
@@ -120,7 +120,7 @@ export class PlayersListPage implements OnInit {
   }
 
   remove(p: Player) {
-    confirm(this.dialog, `Delete ${p.nickname} and their account? Players who took part in sessions cannot be deleted.`)
+    confirm(this.dialog, `Delete ${p.username} and their account? Players who took part in sessions cannot be deleted.`)
       .pipe(filter(Boolean), switchMap(() => this.api.delete(p.playerId)))
       .subscribe(() => this.load());
   }

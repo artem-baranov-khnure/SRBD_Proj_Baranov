@@ -16,8 +16,8 @@ export class PlayersApi {
     return this.http.get<Player>(`${this.url}/${id}`);
   }
 
-  rename(id: number, nickname: string) {
-    return this.http.put<Player>(`${this.url}/${id}`, { nickname });
+  rename(id: number, username: string) {
+    return this.http.put<Player>(`${this.url}/${id}`, { username });
   }
 
   delete(id: number) {

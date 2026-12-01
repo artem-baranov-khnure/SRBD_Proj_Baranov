@@ -22,7 +22,7 @@ public class PlayersController(PlayersRepository players) : ControllerBase
     {
         if (!User.IsAdmin() && User.GetPlayerId() != id)
             return Forbid();
-        return await players.UpdateAsync(id, request with { Nickname = request.Nickname.Trim() }) is { } p ? p : NotFound();
+        return await players.UpdateAsync(id, request with { Username = request.Username.Trim() }) is { } p ? p : NotFound();
     }
 
     [Authorize(Roles = "Admin")]

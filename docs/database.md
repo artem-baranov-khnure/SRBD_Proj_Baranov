@@ -39,14 +39,14 @@ Games 1───* GameSessions 1───* SessionParticipants *───1 Playe
 ```
 | Table | Key columns |
 |---|---|
-| `Players` | PlayerId, Nickname (unique), TotalGames, TotalWins, WinRate (cached, maintained by procs) |
+| `Players` | PlayerId, TotalGames, TotalWins, WinRate (cached, maintained by procs) |
 | `Games` | GameId, Name (unique), MinPlayers, MaxPlayers, Description |
 | `GameSessions` | SessionId, GameId, CreatedByPlayerId, PlayedAt, Status (`InProgress`/`Finished`), FinishedAt (set iff Finished), Notes |
-| `SessionParticipants` | (SessionId, PlayerId), **Status**, InvitedByPlayerId, Score, IsWinner, UpdatedAt |
-| `PlayerGameStats` | (PlayerId, GameId), GamesPlayed, Wins, WinRate, LastRecalculatedAt — rows exist only when GamesPlayed > 0 |
+| `SessionParticipants` | (SessionId, PlayerId), **Status**, InvitedByPlayerId, Score, IsWinner |
+| `PlayerGameStats` | (PlayerId, GameId), GamesPlayed, Wins, WinRate — rows exist only when GamesPlayed > 0 |
 | `AppUsers` | UserId, Username (unique), PasswordHash (BCrypt, made by API), Role (`Admin`/`User`), PlayerId (unique, NOT NULL, cascade) |
 
-Every user is a player: `usp_RegisterUser` creates the `Players` row (nickname = username) and the `AppUsers` row together.
+Every user is a player: `usp_RegisterUser` creates the `Players` row and the `AppUsers` row together. A player's display name is `AppUsers.Username` (there is no separate nickname); `AppUsers.CreatedAt` is the join date.
 
 ### Participation status (`SessionParticipants.Status`)
 One enum per participation row (`CK_SessionParticipants_Status`):
@@ -75,7 +75,7 @@ WinRate values are percentages `DECIMAL(5,2)` (0–100). Only `Finished` session
 - `IX_PlayerGameStats_GameId_WinRate` — leaderboard.
 
 ## Views
-- `vw_SessionSummary` — session + GameName, derived Status (see below), Min/MaxPlayers, CreatedByNickname, ParticipantCount (active), InvitedCount, TopScore, PlayerNames, Winners.
+- `vw_SessionSummary` — session + GameName, derived Status (see below), Min/MaxPlayers, CreatedByUsername, ParticipantCount (active), InvitedCount, TopScore, PlayerNames, Winners.
 - `vw_PlayerOverallStats` — player totals, TotalLosses, WinRate, DistinctGamesPlayed.
 
 ## Functions
@@ -96,7 +96,7 @@ WinRate values are percentages `DECIMAL(5,2)` (0–100). Only `Finished` session
 
 | Procedure | Notes |
 |---|---|
-| `usp_RegisterUser @Username, @PasswordHash, @Role` | Creates Player + AppUser; returns the user row with Nickname |
+| `usp_RegisterUser @Username, @PasswordHash, @Role` | Creates Player + AppUser; returns the user row |
 | `usp_AssertSessionEditable @SessionId, @ActorPlayerId, @RequireInProgress = 1` | 50001 / 50020 / 50005 |
 | `usp_CreateGameSession @GameId, @CreatorPlayerId, @InvitePlayerIds ('2,3'), @PlayedAt, @Notes, @SessionId OUTPUT` | Creator = Editor, invitees = Invited; 1 + invites ≤ MaxPlayers |
 | `usp_UpdateSessionDetails @SessionId, @PlayedAt, @Notes, @ActorPlayerId` | Editor; allowed on finished sessions |

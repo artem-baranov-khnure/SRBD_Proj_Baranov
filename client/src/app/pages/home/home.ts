@@ -16,7 +16,7 @@ import { injectNewSession } from '../sessions/new-session';
   template: `
     <div class="page">
       <div class="page-header">
-        <h1>Hi, {{ auth.user()?.nickname }}</h1>
+        <h1>Hi, {{ auth.user()?.username }}</h1>
         <button mat-flat-button (click)="newSession()">New session</button>
       </div>
 
@@ -41,7 +41,7 @@ import { injectNewSession } from '../sessions/new-session';
             <div class="list-row invite">
               <div class="grow">
                 <a [routerLink]="['/sessions', inv.sessionId]"><strong>{{ inv.gameName }}</strong></a>
-                <div class="muted small">{{ inv.invitedByNickname ?? 'Someone' }} invited you,
+                <div class="muted small">{{ inv.invitedByUsername ?? 'Someone' }} invited you,
                   {{ inv.playedAt | date: 'EEE, MMM d, HH:mm' }}. {{ inv.participantCount }} of {{ inv.maxPlayers }} joined.</div>
               </div>
               <button mat-button (click)="respond(inv.sessionId, false)">Decline</button>

@@ -15,7 +15,7 @@ BEGIN
 
     BEGIN TRANSACTION;
 
-    INSERT INTO dbo.Players (Nickname) VALUES (@Username);
+    INSERT INTO dbo.Players DEFAULT VALUES;
     DECLARE @PlayerId INT = SCOPE_IDENTITY();
 
     INSERT INTO dbo.AppUsers (Username, PasswordHash, Role, PlayerId)
@@ -23,8 +23,7 @@ BEGIN
 
     COMMIT TRANSACTION;
 
-    SELECT u.*, p.Nickname FROM dbo.AppUsers u JOIN dbo.Players p ON p.PlayerId = u.PlayerId
-    WHERE u.PlayerId = @PlayerId;
+    SELECT * FROM dbo.AppUsers WHERE PlayerId = @PlayerId;
 END;
 GO
 
@@ -73,8 +72,7 @@ BEGIN
     WHEN MATCHED THEN
         UPDATE SET GamesPlayed = @Played,
                    Wins = @Wins,
-                   WinRate = CAST(100.0 * @Wins / @Played AS DECIMAL(5,2)),
-                   LastRecalculatedAt = SYSUTCDATETIME()
+                   WinRate = CAST(100.0 * @Wins / @Played AS DECIMAL(5,2))
     WHEN NOT MATCHED AND @Played > 0 THEN
         INSERT (PlayerId, GameId, GamesPlayed, Wins, WinRate)
         VALUES (@PlayerId, @GameId, @Played, @Wins, CAST(100.0 * @Wins / @Played AS DECIMAL(5,2)));
@@ -132,11 +130,12 @@ BEGIN
     COMMIT TRANSACTION;
 
     IF @ReturnResult = 1
-    SELECT sp.PlayerId, p.Nickname, @GameId AS GameId,
+    SELECT sp.PlayerId, u.Username, @GameId AS GameId,
            ISNULL(s.GamesPlayed, 0) AS GamesPlayed, ISNULL(s.Wins, 0) AS Wins,
            ISNULL(s.WinRate, 0) AS WinRate, p.WinRate AS OverallWinRate
     FROM dbo.SessionParticipants sp
     JOIN dbo.Players p ON p.PlayerId = sp.PlayerId
+    JOIN dbo.AppUsers u ON u.PlayerId = sp.PlayerId
     LEFT JOIN dbo.PlayerGameStats s ON s.PlayerId = sp.PlayerId AND s.GameId = @GameId
     WHERE sp.SessionId = @SessionId
       AND sp.Status IN ('Participant', 'Editor');
@@ -271,7 +270,7 @@ BEGIN
         VALUES (@SessionId, @PlayerId, 'Invited', @ActorPlayerId);
     ELSE IF @Current = 'Declined'
         UPDATE dbo.SessionParticipants
-        SET Status = 'Invited', InvitedByPlayerId = @ActorPlayerId, UpdatedAt = SYSUTCDATETIME()
+        SET Status = 'Invited', InvitedByPlayerId = @ActorPlayerId
         WHERE SessionId = @SessionId AND PlayerId = @PlayerId;
     ELSE
         THROW 50006, 'Player is already invited to or playing in this game session.', 1;
@@ -293,8 +292,7 @@ BEGIN
         THROW 50005, 'Game session is finished and cannot be modified.', 1;
 
     UPDATE dbo.SessionParticipants
-    SET Status = CASE WHEN @Accept = 1 THEN 'Participant' ELSE 'Declined' END,
-        UpdatedAt = SYSUTCDATETIME()
+    SET Status = CASE WHEN @Accept = 1 THEN 'Participant' ELSE 'Declined' END
     WHERE SessionId = @SessionId AND PlayerId = @PlayerId AND Status = 'Invited';
 
     IF @@ROWCOUNT = 0
@@ -354,7 +352,7 @@ BEGIN
         THROW 50016, 'Role must be Participant or Editor.', 1;
 
     UPDATE dbo.SessionParticipants
-    SET Status = @Role, UpdatedAt = SYSUTCDATETIME()
+    SET Status = @Role
     WHERE SessionId = @SessionId AND PlayerId = @PlayerId AND Status IN ('Participant', 'Editor');
 
     IF @@ROWCOUNT = 0
@@ -373,7 +371,7 @@ BEGIN
     EXEC dbo.usp_AssertSessionEditable @SessionId, @ActorPlayerId;
 
     UPDATE dbo.SessionParticipants
-    SET Score = @Score, UpdatedAt = SYSUTCDATETIME()
+    SET Score = @Score
     WHERE SessionId = @SessionId AND PlayerId = @PlayerId AND Status IN ('Participant', 'Editor');
 
     IF @@ROWCOUNT = 0
@@ -405,7 +403,7 @@ BEGIN
     BEGIN TRANSACTION;
 
     UPDATE dbo.SessionParticipants
-    SET Status = 'Declined', UpdatedAt = SYSUTCDATETIME()
+    SET Status = 'Declined'
     WHERE SessionId = @SessionId AND Status = 'Invited';
 
     UPDATE sp

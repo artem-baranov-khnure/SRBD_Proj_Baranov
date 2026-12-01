@@ -8,12 +8,9 @@ IF OBJECT_ID(N'dbo.Players', N'U') IS NULL
 CREATE TABLE dbo.Players
 (
     PlayerId    INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Players PRIMARY KEY,
-    Nickname    NVARCHAR(50)      NOT NULL CONSTRAINT UQ_Players_Nickname UNIQUE,
-    CreatedAt   DATETIME2(0)      NOT NULL CONSTRAINT DF_Players_CreatedAt DEFAULT SYSUTCDATETIME(),
     TotalGames  INT               NOT NULL CONSTRAINT DF_Players_TotalGames DEFAULT 0,
     TotalWins   INT               NOT NULL CONSTRAINT DF_Players_TotalWins DEFAULT 0,
     WinRate     DECIMAL(5,2)      NOT NULL CONSTRAINT DF_Players_WinRate DEFAULT 0,
-    CONSTRAINT CK_Players_Nickname CHECK (LEN(Nickname) > 0),
     CONSTRAINT CK_Players_Totals CHECK (TotalGames >= 0 AND TotalWins BETWEEN 0 AND TotalGames),
     CONSTRAINT CK_Players_WinRate CHECK (WinRate BETWEEN 0 AND 100)
 );
@@ -57,7 +54,6 @@ CREATE TABLE dbo.SessionParticipants
     InvitedByPlayerId INT          NULL CONSTRAINT FK_SessionParticipants_InvitedBy REFERENCES dbo.Players(PlayerId),
     Score             INT          NULL,
     IsWinner          BIT          NOT NULL CONSTRAINT DF_SessionParticipants_IsWinner DEFAULT 0,
-    UpdatedAt         DATETIME2(0) NOT NULL CONSTRAINT DF_SessionParticipants_UpdatedAt DEFAULT SYSUTCDATETIME(),
     CONSTRAINT PK_SessionParticipants PRIMARY KEY (SessionId, PlayerId),
     CONSTRAINT CK_SessionParticipants_Status CHECK (Status IN ('Invited', 'Declined', 'Participant', 'Editor')),
     CONSTRAINT CK_SessionParticipants_ActiveOnly CHECK (Status IN ('Participant', 'Editor') OR (Score IS NULL AND IsWinner = 0))
@@ -72,7 +68,6 @@ CREATE TABLE dbo.PlayerGameStats
     GamesPlayed         INT          NOT NULL,
     Wins                INT          NOT NULL,
     WinRate             DECIMAL(5,2) NOT NULL,
-    LastRecalculatedAt  DATETIME2(0) NOT NULL CONSTRAINT DF_PlayerGameStats_LastRecalculatedAt DEFAULT SYSUTCDATETIME(),
     CONSTRAINT PK_PlayerGameStats PRIMARY KEY (PlayerId, GameId),
     CONSTRAINT CK_PlayerGameStats_Values CHECK (GamesPlayed >= 0 AND Wins BETWEEN 0 AND GamesPlayed AND WinRate BETWEEN 0 AND 100)
 );

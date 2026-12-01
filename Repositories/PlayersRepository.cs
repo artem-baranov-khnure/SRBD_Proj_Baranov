@@ -6,24 +6,30 @@ namespace SRBD_Proj_Baranov.Repositories;
 
 public class PlayersRepository(SqlConnectionFactory db)
 {
+    private const string SelectPlayers =
+        """
+        SELECT p.PlayerId, u.Username, u.CreatedAt, p.TotalGames, p.TotalWins, p.WinRate
+        FROM dbo.Players p
+        JOIN dbo.AppUsers u ON u.PlayerId = p.PlayerId
+        """;
+
     public async Task<IEnumerable<Player>> GetAllAsync()
     {
         await using var conn = db.Create();
-        return await conn.QueryAsync<Player>("SELECT * FROM dbo.Players ORDER BY Nickname");
+        return await conn.QueryAsync<Player>($"{SelectPlayers} ORDER BY u.Username");
     }
 
     public async Task<Player?> GetByIdAsync(int id)
     {
         await using var conn = db.Create();
-        return await conn.QuerySingleOrDefaultAsync<Player>("SELECT * FROM dbo.Players WHERE PlayerId = @id", new { id });
+        return await conn.QuerySingleOrDefaultAsync<Player>($"{SelectPlayers} WHERE p.PlayerId = @id", new { id });
     }
 
     public async Task<Player?> UpdateAsync(int id, PlayerRequest request)
     {
         await using var conn = db.Create();
-        return await conn.QuerySingleOrDefaultAsync<Player>(
-            "UPDATE dbo.Players SET Nickname = @Nickname OUTPUT INSERTED.* WHERE PlayerId = @id",
-            new { id, request.Nickname });
+        await conn.ExecuteAsync("UPDATE dbo.AppUsers SET Username = @Username WHERE PlayerId = @id", new { id, request.Username });
+        return await GetByIdAsync(id);
     }
 
     public async Task<bool> DeleteAsync(int id)

@@ -76,7 +76,7 @@ export class SessionDetailPage implements OnInit {
 
   active = computed(() => {
     const list = (this.session()?.participants ?? []).filter((p) => isActive(p.status));
-    return list.sort((a, b) => (b.score ?? -Infinity) - (a.score ?? -Infinity) || a.nickname.localeCompare(b.nickname));
+    return list.sort((a, b) => (b.score ?? -Infinity) - (a.score ?? -Infinity) || a.username.localeCompare(b.username));
   });
   invited = computed(() => this.session()?.participants.filter((p) => p.status === 'Invited') ?? []);
   declined = computed(() => this.session()?.participants.filter((p) => p.status === 'Declined') ?? []);
@@ -187,7 +187,7 @@ export class SessionDetailPage implements OnInit {
 
   remove(p: Participant) {
     const verb = p.status === 'Invited' ? 'Cancel the invitation for' : 'Remove';
-    confirm(this.dialog, `${verb} ${p.nickname}?`)
+    confirm(this.dialog, `${verb} ${p.username}?`)
       .pipe(filter(Boolean), switchMap(() => this.api.removeParticipant(this.sessionId, p.playerId)))
       .subscribe((s) => this.set(s));
   }

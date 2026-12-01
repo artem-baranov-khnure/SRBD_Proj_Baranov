@@ -20,7 +20,7 @@ API base URL: `src/app/api/api.config.ts`. Dev logins: `admin`/`admin123`, `arte
 | `app.config.ts` | Router (component input binding), HttpClient + interceptors |
 | `api/models.ts` | Interfaces matching API JSON; `ParticipationStatus`, `isActive()` |
 | `api/*.api.ts` | One injectable per backend area (`PlayersApi`, `GamesApi`, `SessionsApi` incl. invitations, `StatsApi`, `UsersApi`) |
-| `core/auth.service.ts` | Login/register/logout; JWT + user (with `playerId`, `nickname`) in signals and `localStorage` (`bgt_auth`) |
+| `core/auth.service.ts` | Login/register/logout; JWT + user (with `playerId`, `username`) in signals and `localStorage` (`bgt_auth`) |
 | `core/invitations.store.ts` | Pending invitations signal (refreshed on login and every navigation), `respond()` |
 | `core/interceptors.ts` | `authInterceptor` adds Bearer token; `errorInterceptor` shows ProblemDetails `detail` in a snackbar, logs out on 401, then completes the request without emitting |
 | `core/guards.ts` | `authGuard`, `adminGuard` |

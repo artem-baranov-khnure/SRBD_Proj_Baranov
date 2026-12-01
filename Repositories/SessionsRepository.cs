@@ -33,14 +33,14 @@ public class SessionsRepository(SqlConnectionFactory db)
         await using var multi = await conn.QueryMultipleAsync(
             """
             SELECT * FROM dbo.vw_SessionSummary WHERE SessionId = @id;
-            SELECT sp.PlayerId, p.Nickname, sp.Status, sp.InvitedByPlayerId, inv.Nickname AS InvitedByNickname,
-                   sp.Score, sp.IsWinner, sp.UpdatedAt
+            SELECT sp.PlayerId, u.Username, sp.Status, sp.InvitedByPlayerId, inv.Username AS InvitedByUsername,
+                   sp.Score, sp.IsWinner
             FROM dbo.SessionParticipants sp
-            JOIN dbo.Players p ON p.PlayerId = sp.PlayerId
-            LEFT JOIN dbo.Players inv ON inv.PlayerId = sp.InvitedByPlayerId
+            JOIN dbo.AppUsers u ON u.PlayerId = sp.PlayerId
+            LEFT JOIN dbo.AppUsers inv ON inv.PlayerId = sp.InvitedByPlayerId
             WHERE sp.SessionId = @id
             ORDER BY CASE sp.Status WHEN 'Editor' THEN 0 WHEN 'Participant' THEN 0 WHEN 'Invited' THEN 1 ELSE 2 END,
-                     CASE WHEN sp.Score IS NULL THEN 1 ELSE 0 END, sp.Score DESC, p.Nickname;
+                     CASE WHEN sp.Score IS NULL THEN 1 ELSE 0 END, sp.Score DESC, u.Username;
             """,
             new { id });
 
@@ -110,7 +110,7 @@ public class SessionsRepository(SqlConnectionFactory db)
     {
         await using var conn = db.Create();
         return await conn.QueryAsync<GameWinrate>(
-            "SELECT * FROM dbo.fn_GetSessionGameWinrates(@id) ORDER BY WinRate DESC, Nickname", new { id });
+            "SELECT * FROM dbo.fn_GetSessionGameWinrates(@id) ORDER BY WinRate DESC, Username", new { id });
     }
 
     public async Task<IEnumerable<EveryNthScore>> GetEveryNthScoreAsync(int id, int step)
@@ -124,7 +124,7 @@ public class SessionsRepository(SqlConnectionFactory db)
     {
         await using var conn = db.Create();
         return await conn.QueryAsync<Invitation>(
-            "SELECT * FROM dbo.fn_GetPlayerInvitations(@playerId) ORDER BY InvitedAt DESC", new { playerId });
+            "SELECT * FROM dbo.fn_GetPlayerInvitations(@playerId) ORDER BY PlayedAt", new { playerId });
     }
 
     private async Task ExecProcAsync(string name, object args)

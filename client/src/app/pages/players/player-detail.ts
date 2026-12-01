@@ -38,9 +38,9 @@ import { PlayerDialog } from './player-dialog';
       <div class="page">
         <a class="back" routerLink="/players">Players</a>
         <section class="profile">
-          <app-avatar [name]="p.nickname" [size]="56" />
+          <app-avatar [name]="p.username" [size]="56" />
           <div>
-            <h1>{{ p.nickname }}</h1>
+            <h1>{{ p.username }}</h1>
             <span class="muted small">Playing since {{ p.createdAt | date: 'MMMM y' }}</span>
           </div>
           <span class="spacer"></span>
@@ -186,12 +186,12 @@ export class PlayerDetailPage implements OnInit {
 
   rename(p: Player) {
     this.dialog
-      .open(PlayerDialog, { data: p.nickname })
+      .open(PlayerDialog, { data: p.username })
       .afterClosed()
       .pipe(filter(Boolean), switchMap((name: string) => this.api.rename(p.playerId, name)))
       .subscribe((updated) => {
         this.player.set(updated);
-        if (updated.playerId === this.auth.user()?.playerId) this.auth.updateNickname(updated.nickname);
+        if (updated.playerId === this.auth.user()?.playerId) this.auth.updateUsername(updated.username);
       });
   }
 }

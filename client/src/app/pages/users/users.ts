@@ -37,10 +37,10 @@ import { CreateUserDialog, CreateUserResult } from './create-user-dialog';
       <div class="list">
         @for (u of visible(); track u.userId) {
           <div class="list-row user-row">
-            <app-avatar [name]="u.nickname" [size]="32" />
+            <app-avatar [name]="u.username" [size]="32" />
             <div class="grow">
               <strong>{{ u.username }}</strong>
-              <div class="muted small">Player {{ u.nickname }}, joined {{ u.createdAt | date: 'mediumDate' }}</div>
+              <div class="muted small">Joined {{ u.createdAt | date: 'mediumDate' }}</div>
             </div>
             <mat-button-toggle-group [value]="u.role" (change)="setRole(u, $event.value)"
                                      [disabled]="u.userId === auth.user()?.userId" aria-label="Role">
@@ -69,7 +69,7 @@ export class UsersPage implements OnInit {
   visible = computed(() => {
     const q = this.search().toLowerCase().trim();
     return this.users().filter(
-      (u) => (!q || u.username.toLowerCase().includes(q) || u.nickname.toLowerCase().includes(q)) &&
+      (u) => (!q || u.username.toLowerCase().includes(q)) &&
         (this.roleFilter() === null || u.role === this.roleFilter()),
     );
   });

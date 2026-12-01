@@ -7,8 +7,7 @@ public class Invitation
     public string GameName { get; set; } = "";
     public DateTime PlayedAt { get; set; }
     public int? InvitedByPlayerId { get; set; }
-    public string? InvitedByNickname { get; set; }
-    public DateTime InvitedAt { get; set; }
+    public string? InvitedByUsername { get; set; }
     public int ParticipantCount { get; set; }
     public int MaxPlayers { get; set; }
 }

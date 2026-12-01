@@ -9,7 +9,6 @@ export interface User {
   username: string;
   role: Role;
   playerId: number;
-  nickname: string;
   createdAt: string;
 }
 
@@ -21,7 +20,7 @@ export interface AuthResponse {
 
 export interface Player {
   playerId: number;
-  nickname: string;
+  username: string;
   createdAt: string;
   totalGames: number;
   totalWins: number;
@@ -55,7 +54,7 @@ export interface SessionSummary {
   minPlayers: number;
   maxPlayers: number;
   createdByPlayerId: number | null;
-  createdByNickname: string | null;
+  createdByUsername: string | null;
   playedAt: string;
   status: SessionStatus;
   finishedAt: string | null;
@@ -69,13 +68,12 @@ export interface SessionSummary {
 
 export interface Participant {
   playerId: number;
-  nickname: string;
+  username: string;
   status: ParticipationStatus;
   invitedByPlayerId: number | null;
-  invitedByNickname: string | null;
+  invitedByUsername: string | null;
   score: number | null;
   isWinner: boolean;
-  updatedAt: string;
 }
 
 export interface SessionDetails extends SessionSummary {
@@ -97,8 +95,7 @@ export interface Invitation {
   gameName: string;
   playedAt: string;
   invitedByPlayerId: number | null;
-  invitedByNickname: string | null;
-  invitedAt: string;
+  invitedByUsername: string | null;
   participantCount: number;
   maxPlayers: number;
 }
@@ -118,16 +115,15 @@ export interface PlayerHistoryItem {
 export interface LeaderboardEntry {
   rank: number;
   playerId: number;
-  nickname: string;
+  username: string;
   gamesPlayed: number;
   wins: number;
   winRate: number;
-  lastRecalculatedAt: string;
 }
 
 export interface GameWinrate {
   playerId: number;
-  nickname: string;
+  username: string;
   gameId: number;
   gamesPlayed: number;
   wins: number;
@@ -137,14 +133,14 @@ export interface GameWinrate {
 export interface EveryNthScore {
   position: number;
   playerId: number;
-  nickname: string;
+  username: string;
   score: number | null;
   isWinner: boolean;
 }
 
 export interface SessionWinrate {
   playerId: number;
-  nickname: string;
+  username: string;
   gameId: number;
   gamesPlayed: number;
   wins: number;
@@ -160,7 +156,7 @@ export interface WinRateResponse {
 
 export interface PlayerOverallStats {
   playerId: number;
-  nickname: string;
+  username: string;
   createdAt: string;
   totalGames: number;
   totalWins: number;

@@ -49,7 +49,7 @@ PUT {{host}}/api/players/2
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
-{ "nickname": "artem" }
+{ "username": "artem" }
 
 ### Delete player and account (admin)
 DELETE {{host}}/api/players/9

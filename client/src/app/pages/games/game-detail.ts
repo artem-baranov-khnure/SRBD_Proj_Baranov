@@ -33,8 +33,8 @@ import { injectNewSession } from '../sessions/new-session';
             @for (e of leaderboard(); track e.playerId) {
               <a class="list-row clickable" [routerLink]="['/players', e.playerId]">
                 <span class="rank" [class.first]="e.rank === 1">{{ e.rank }}</span>
-                <app-avatar [name]="e.nickname" [size]="28" />
-                <span class="name">{{ e.nickname }}</span>
+                <app-avatar [name]="e.username" [size]="28" />
+                <span class="name">{{ e.username }}</span>
                 <div class="bar-wrap"><div class="winrate-bar"><div [style.width.%]="e.winRate"></div></div></div>
                 <span class="muted small won">{{ e.wins }} of {{ e.gamesPlayed }}</span>
                 <strong class="pct">{{ e.winRate | number: '1.0-0' }}%</strong>

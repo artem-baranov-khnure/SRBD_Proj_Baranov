@@ -12,17 +12,17 @@ import { MatInputModule } from '@angular/material/input';
     <h2 mat-dialog-title>Rename player</h2>
     <mat-dialog-content class="dialog-form">
       <mat-form-field>
-        <mat-label>Nickname</mat-label>
-        <input matInput [formControl]="nickname" maxlength="50" cdkFocusInitial />
+        <mat-label>Username</mat-label>
+        <input matInput [formControl]="username" maxlength="50" cdkFocusInitial />
       </mat-form-field>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button mat-dialog-close>Cancel</button>
-      <button mat-flat-button [disabled]="nickname.invalid" [mat-dialog-close]="nickname.value.trim()">Save</button>
+      <button mat-flat-button [disabled]="username.invalid" [mat-dialog-close]="username.value.trim()">Save</button>
     </mat-dialog-actions>
   `,
 })
 export class PlayerDialog {
   data = inject<string | null>(MAT_DIALOG_DATA);
-  nickname = new FormControl(this.data ?? '', { nonNullable: true, validators: [Validators.required, Validators.maxLength(50)] });
+  username = new FormControl(this.data ?? '', { nonNullable: true, validators: [Validators.required, Validators.minLength(3), Validators.maxLength(50)] });
 }

@@ -24,7 +24,7 @@
           <div class="invite-item" (click)="$event.stopPropagation()">
             <div>
               <strong>{{ inv.gameName }}</strong>
-              <div class="muted small">from {{ inv.invitedByNickname ?? 'someone' }}, {{ inv.playedAt | date: 'MMM d, HH:mm' }}</div>
+              <div class="muted small">from {{ inv.invitedByUsername ?? 'someone' }}, {{ inv.playedAt | date: 'MMM d, HH:mm' }}</div>
             </div>
             <span class="spacer"></span>
             <button mat-button (click)="respond(inv.sessionId, false)">Decline</button>
@@ -36,8 +36,8 @@
       </mat-menu>
 
       <button class="user-button" [matMenuTriggerFor]="userMenu" aria-label="Account">
-        <app-avatar [name]="auth.user()?.nickname ?? '?'" [size]="28" />
-        <span class="nav-label">{{ auth.user()?.nickname }}</span>
+        <app-avatar [name]="auth.user()?.username ?? '?'" [size]="28" />
+        <span class="nav-label">{{ auth.user()?.username }}</span>
       </button>
       <mat-menu #userMenu="matMenu" xPosition="before">
         <a mat-menu-item [routerLink]="['/players', auth.user()?.playerId]">My profile</a>

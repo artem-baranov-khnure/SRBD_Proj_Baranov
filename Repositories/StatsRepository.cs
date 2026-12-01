@@ -11,7 +11,7 @@ public class StatsRepository(SqlConnectionFactory db)
     {
         await using var conn = db.Create();
         return await conn.QueryAsync<PlayerOverallStats>(
-            "SELECT * FROM dbo.vw_PlayerOverallStats ORDER BY WinRate DESC, TotalWins DESC, Nickname");
+            "SELECT * FROM dbo.vw_PlayerOverallStats ORDER BY WinRate DESC, TotalWins DESC, Username");
     }
 
     public async Task<IEnumerable<PlayerOverallStats>> RecalculateAllAsync()

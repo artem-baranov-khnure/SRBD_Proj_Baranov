@@ -36,7 +36,7 @@ Dapper note: enum parameters must be passed as `.ToString()` (Dapper sends enums
 - Every user acts as their player (`playerId` claim). Session permissions are checked **in the DB** via the actor parameter: editors of a session may manage it; admins (`Role = Admin`) pass a NULL actor and can manage any session.
 - Admin-only: games catalog writes, deleting players, `/api/users/*`, `stats/recalculate-all`.
 - Config: `Jwt:Issuer`, `Jwt:Audience`, `Jwt:Key` (≥ 32 chars), `Jwt:ExpiresMinutes`.
-- Login/register response: `{ token, expiresAt, user: { userId, username, role, playerId, nickname, createdAt } }`.
+- Login/register response: `{ token, expiresAt, user: { userId, username, role, playerId, createdAt } }`.
 
 ## Error handling (`DbExceptionMiddleware`)
 Responses are `application/problem+json` (`title`, `status`, `detail`, `instance`, `sqlErrorNumber`).
@@ -54,8 +54,8 @@ Responses are `application/problem+json` (`title`, `status`, `detail`, `instance
 | POST `auth/register`, POST `auth/login` | anon | `usp_RegisterUser`, `AppUsers` |
 | GET `auth/me` | any | `AppUsers` |
 | GET `users`, POST `users`, PUT `users/{id}/role` | Admin | `AppUsers`, `usp_RegisterUser` |
-| GET `players`, GET `players/{id}` | any | `Players` |
-| PUT `players/{id}` (rename) | self / Admin | `Players` |
+| GET `players`, GET `players/{id}` | any | `Players` + `AppUsers` (name) |
+| PUT `players/{id}` `{username}` (rename = change username) | self / Admin | `AppUsers` |
 | DELETE `players/{id}` | Admin | `Players` (cascades the account) |
 | GET `players/{id}/most-won-game` (204 if none) | any | `fn_GetPlayerMostWonGameId` (task 2.1) |
 | GET `players/{id}/history` | any | `fn_GetPlayerHistory` |

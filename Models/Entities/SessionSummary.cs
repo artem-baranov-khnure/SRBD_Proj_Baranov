@@ -8,7 +8,7 @@ public class SessionSummary
     public int MinPlayers { get; set; }
     public int MaxPlayers { get; set; }
     public int? CreatedByPlayerId { get; set; }
-    public string? CreatedByNickname { get; set; }
+    public string? CreatedByUsername { get; set; }
     public DateTime PlayedAt { get; set; }
     public string Status { get; set; } = "";
     public DateTime? FinishedAt { get; set; }
