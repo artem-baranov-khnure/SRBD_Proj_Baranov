@@ -12,21 +12,29 @@ public record GameRequest(
 
 public record CreateSessionRequest(
     [Range(1, int.MaxValue)] int GameId,
-    [Required, MinLength(1)] List<int> PlayerIds,
+    List<int>? InvitePlayerIds,
     DateTime? PlayedAt,
     [StringLength(500)] string? Notes);
 
 public record UpdateSessionRequest(DateTime PlayedAt, [StringLength(500)] string? Notes);
 
-public record AddParticipantRequest([Range(1, int.MaxValue)] int PlayerId, int? Score);
+public record InviteRequest([Range(1, int.MaxValue)] int PlayerId);
+
+public record RespondRequest(bool Accept);
 
 public record ScoreRequest(int Score);
+
+public record RoleChangeRequest(ParticipationStatus Status);
 
 public record LoginRequest([Required] string Username, [Required] string Password);
 
 public record RegisterRequest(
     [Required, StringLength(50, MinimumLength = 3)] string Username,
+    [Required, StringLength(100, MinimumLength = 6)] string Password);
+
+public record CreateUserRequest(
+    [Required, StringLength(50, MinimumLength = 3)] string Username,
     [Required, StringLength(100, MinimumLength = 6)] string Password,
-    int? PlayerId);
+    [Required, RegularExpression("^(Admin|User)$")] string Role);
 
 public record RoleRequest([Required, RegularExpression("^(Admin|User)$")] string Role);

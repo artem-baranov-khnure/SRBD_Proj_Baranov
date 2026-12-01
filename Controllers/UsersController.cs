@@ -13,10 +13,14 @@ public class UsersController(UsersRepository users) : ControllerBase
     [HttpGet]
     public async Task<IEnumerable<UserDto>> GetAll() => (await users.GetAllAsync()).Select(UserDto.From);
 
-    [HttpPut("{id:int}/role")]
-    public async Task<ActionResult<UserDto>> SetRole(int id, RoleRequest request)
+    [HttpPost]
+    public async Task<ActionResult<UserDto>> Create(CreateUserRequest request)
     {
-        var user = await users.SetRoleAsync(id, request.Role);
-        return user is null ? NotFound() : UserDto.From(user);
+        var user = await users.RegisterAsync(request.Username.Trim(), BCrypt.Net.BCrypt.HashPassword(request.Password), request.Role);
+        return UserDto.From(user);
     }
+
+    [HttpPut("{id:int}/role")]
+    public async Task<ActionResult<UserDto>> SetRole(int id, RoleRequest request) =>
+        await users.SetRoleAsync(id, request.Role) is { } user ? UserDto.From(user) : NotFound();
 }

@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SRBD_Proj_Baranov.Auth;
@@ -15,7 +14,7 @@ public class AuthController(UsersRepository users, JwtTokenService tokens) : Con
     [HttpPost("register")]
     public async Task<ActionResult<AuthResponse>> Register(RegisterRequest request)
     {
-        var user = await users.CreateAsync(request.Username, BCrypt.Net.BCrypt.HashPassword(request.Password), "User", request.PlayerId);
+        var user = await users.RegisterAsync(request.Username.Trim(), BCrypt.Net.BCrypt.HashPassword(request.Password), "User");
         return Ok(tokens.CreateToken(user));
     }
 
@@ -31,10 +30,6 @@ public class AuthController(UsersRepository users, JwtTokenService tokens) : Con
     }
 
     [HttpGet("me")]
-    public async Task<ActionResult<UserDto>> Me()
-    {
-        var id = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        var user = await users.GetByIdAsync(id);
-        return user is null ? NotFound() : UserDto.From(user);
-    }
+    public async Task<ActionResult<UserDto>> Me() =>
+        await users.GetByIdAsync(User.GetUserId()) is { } user ? UserDto.From(user) : NotFound();
 }
