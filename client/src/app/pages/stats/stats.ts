@@ -27,8 +27,7 @@ type SortKey = 'winRate' | 'wins' | 'games';
 
       <div class="toolbar-row">
         <mat-form-field appearance="outline" class="search compact">
-          <mat-label>Find a player</mat-label>
-          <input matInput [ngModel]="search()" (ngModelChange)="search.set($event)" />
+          <input matInput placeholder="Find a player" [ngModel]="search()" (ngModelChange)="search.set($event)" />
         </mat-form-field>
         <mat-button-toggle-group [ngModel]="sort()" (ngModelChange)="sort.set($event)" aria-label="Rank by">
           <mat-button-toggle value="winRate">Win rate</mat-button-toggle>
@@ -141,7 +140,7 @@ export class StatsPage implements OnInit {
   recalculate() {
     this.api.recalculateAll().subscribe((s) => {
       this.stats.set(s);
-      this.snackBar.open('All stats recalculated (usp_RecalculateAllStats)', 'Close', { duration: 3000 });
+      this.snackBar.open('All stats recalculated', 'Close', { duration: 3000 });
     });
   }
 }

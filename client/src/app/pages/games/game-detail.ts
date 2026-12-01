@@ -27,7 +27,7 @@ import { injectNewSession } from '../sessions/new-session';
           <div class="stat"><div class="value">{{ leaderboard().length }}</div><div class="label">Ranked players</div></div>
         </div>
 
-        <h2 class="section-title">Leaderboard <code>fn_GetGameLeaderboard</code></h2>
+        <h2 class="section-title">Leaderboard</h2>
         @if (leaderboard().length) {
           <div class="list">
             @for (e of leaderboard(); track e.playerId) {

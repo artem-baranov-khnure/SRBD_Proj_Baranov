@@ -57,11 +57,11 @@ import { PlayerDialog } from './player-dialog';
             <div class="value">
               @if (mostWon(); as g) { <a [routerLink]="['/games', g.gameId]">{{ g.name }}</a> } @else { – }
             </div>
-            <div class="label">Most wins in <code>fn_GetPlayerMostWonGameId</code></div>
+            <div class="label">Most wins in</div>
           </div>
         </div>
 
-        <h2 class="section-title">Win rate by game <code>fn_GetPlayerWinRate</code></h2>
+        <h2 class="section-title">Win rate by game</h2>
         <div class="tile">
           <mat-chip-listbox [ngModel]="selectedGame()" (ngModelChange)="selectGame($event)" aria-label="Game">
             <mat-chip-option [value]="null">All games</mat-chip-option>

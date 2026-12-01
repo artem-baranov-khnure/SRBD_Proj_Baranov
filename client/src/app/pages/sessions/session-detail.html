@@ -74,7 +74,7 @@
               @if (p.isWinner) { <span class="pill trophy">Winner</span> }
               @if (p.status === 'Editor') { <app-role-chip [status]="p.status" /> }
             </div>
-            <div class="winrate muted" [matTooltip]="'Per-game winrate (fn_GetSessionGameWinrates)'">
+            <div class="winrate muted">
               {{ (wr?.winRate ?? 0) | number: '1.0-0' }}% win rate in {{ s.gameName }}, {{ wr?.wins ?? 0 }} of {{ wr?.gamesPlayed ?? 0 }}
             </div>
           </div>
@@ -134,15 +134,16 @@
       </div>
     }
 
+    @if (auth.isAdmin()) {
     <mat-accordion class="tools">
       <mat-expansion-panel>
         <mat-expansion-panel-header>
-          <mat-panel-title>Database tools</mat-panel-title>
+          <mat-panel-title>Admin tools</mat-panel-title>
           <mat-panel-description>Every N-th score, recalculate winrates</mat-panel-description>
         </mat-expansion-panel-header>
 
         <div class="tool">
-          <h3>Every N-th player's score <code>fn_GetEveryNthPlayerScore</code></h3>
+          <h3>Every N-th player's score</h3>
           <div class="row">
             <mat-form-field appearance="outline" class="compact step">
               <mat-label>N</mat-label>
@@ -164,7 +165,7 @@
         </div>
 
         <div class="tool">
-          <h3>Recalculate winrates <code>usp_RecalculateWinratesForSession</code></h3>
+          <h3>Recalculate winrates</h3>
           <button mat-stroked-button (click)="recalculate()">Recalculate for this session</button>
           @if (recalculated(); as rows) {
             <div class="mini-list">
@@ -177,5 +178,6 @@
         </div>
       </mat-expansion-panel>
     </mat-accordion>
+    }
   </div>
 }
