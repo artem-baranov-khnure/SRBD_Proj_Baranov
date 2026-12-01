@@ -1,7 +1,7 @@
 # Frontend
 
 Angular 22 (standalone components, signals, zoneless) + Angular Material, in `client/`.
-Every backend endpoint is reachable from the UI.
+Card-based UI (no data tables); every backend endpoint is reachable from the UI.
 
 ## Run
 ```
@@ -10,42 +10,49 @@ npm install
 npm start          # http://localhost:4200, expects API at http://localhost:5082
 npm run build      # output: client/dist/client
 ```
-API base URL: `src/app/api/api.config.ts`. The API allows CORS from `http://localhost:4200` (`Cors:Origins` in `appsettings.json`).
+API base URL: `src/app/api/api.config.ts`. Dev logins: `admin`/`admin123`, `artem` (or any seeded player)/`player123`.
 
 ## Structure (`client/src/app`)
 | Path | Purpose |
 |---|---|
-| `app.ts/.html/.scss` | Shell: toolbar + sidenav (only when logged in), router outlet |
+| `app.ts/.html/.scss` | Shell: top toolbar (nav, invitations bell with badge + quick accept/decline, user menu) and a single router outlet |
 | `app.routes.ts` | Lazy routes; all except `/login` behind `authGuard`, `/users` behind `adminGuard` |
-| `app.config.ts` | Router (with component input binding), HttpClient + interceptors |
-| `api/models.ts` | TypeScript interfaces matching API JSON (camelCase) |
-| `api/*.api.ts` | One injectable per backend area (`PlayersApi`, `GamesApi`, `SessionsApi`, `StatsApi`, `UsersApi`) |
-| `core/auth.service.ts` | Login/register/logout, JWT + user kept in signals and `localStorage` (`bgt_auth`), `isAdmin` |
+| `app.config.ts` | Router (component input binding), HttpClient + interceptors |
+| `api/models.ts` | Interfaces matching API JSON; `ParticipationStatus`, `isActive()` |
+| `api/*.api.ts` | One injectable per backend area (`PlayersApi`, `GamesApi`, `SessionsApi` incl. invitations, `StatsApi`, `UsersApi`) |
+| `core/auth.service.ts` | Login/register/logout; JWT + user (with `playerId`, `nickname`) in signals and `localStorage` (`bgt_auth`) |
+| `core/invitations.store.ts` | Pending invitations signal (refreshed on login and every navigation), `respond()` |
 | `core/interceptors.ts` | `authInterceptor` adds Bearer token; `errorInterceptor` shows ProblemDetails `detail` in a snackbar, logs out on 401, then completes the request without emitting |
 | `core/guards.ts` | `authGuard`, `adminGuard` |
+| `shared/avatar.ts` | `app-avatar` (initials, colour from name), `app-avatar-stack` |
+| `shared/chips.ts` | `app-session-status`, `app-role-chip` (participation status pill) |
+| `shared/player-picker.ts` | Autocomplete + chips multi-select of players (`[(selected)]`, `exclude`, `max`) |
+| `shared/session-card.ts` | Session summary card used on Home, Sessions and Game pages |
 | `shared/confirm-dialog.ts` | Confirm dialog + `confirm()` helper |
-| `pages/*` | Feature pages (below) |
-| `src/styles.scss` | Material theme (`mat.theme`) + shared utility classes (`page-header`, `cards`, `clickable`, `status-*`) |
+| `pages/sessions/new-session.ts` | `injectNewSession()` → opens the create dialog and navigates to the new session |
+| `src/styles.scss` | Material theme (violet/orange, Inter + Fredoka) and shared classes: `page`, `page-header`, `toolbar-row`, `grid`, `tile`, `stat-tiles`, `pill-*`, `winrate-bar`, `empty` |
 
-Because `errorInterceptor` swallows errors, page code only handles success (`subscribe(next)`); use `finalize` for cleanup that must run on failure too.
+Because `errorInterceptor` swallows errors, page code only handles success; use `finalize`/`complete` for cleanup that must run on failure too.
 
-## Pages → endpoints
-| Route | Page | Uses |
-|---|---|---|
-| `/login` | Login / Register tabs | `auth/login`, `auth/register` |
-| `/sessions` | Filterable list, "New session" dialog (admin) | `GET sessions`, `POST sessions` |
-| `/sessions/:id` | Details edit, participants (score edit/add/remove), Finish/Reopen/Delete, Recalculate winrates (2.2), Every N-th score (2.3); removing the last participant shows the trigger error (2.4) | all `sessions/{id}/*` |
-| `/players` | List + create/edit/delete dialogs (admin) | `players` CRUD |
-| `/players/:id` | Totals, most won game (2.1), win rate by game, history | `most-won-game`, `winrate`, `history` |
-| `/games` | List + create/edit/delete dialogs (admin) | `games` CRUD |
-| `/games/:id` | Leaderboard, link to filtered sessions | `games/{id}/leaderboard` |
-| `/stats` | Overall player stats, "Recalculate all" (admin) | `stats/players`, `stats/recalculate-all` |
-| `/users` | Role management (admin) | `users`, `users/{id}/role` |
+## Pages
+| Route | Page |
+|---|---|
+| `/login` | Log in / create account |
+| `/` | Home: my stats (incl. most-won game), invitation cards (Join/Decline), my open sessions, recent results |
+| `/sessions` | Search (server-side `search`), Everyone's/Mine, status toggle, game filter, sort |
+| `/sessions/:id` | Session screen: role banner (invited → Join/Decline; participant → Leave), editor actions (Invite, Finish with readiness checklist, Reopen, Edit details, Delete), scoreboard with live placement, ± score editing, role menu (make editor / remove), **per-game winrate per player** (`game-winrates`), pending/declined invitations (cancel / invite again), "Database tools" panel (every N-th score, recalculate winrates) |
+| `/games` | Card grid: search, sort (A–Z / most played / recent), player-count filter, Play → new session; admin add/edit/delete |
+| `/games/:id` | Stats, leaderboard, recent sessions, start a session |
+| `/players` | Card grid with search and sort (name / win rate / wins / games); admin delete |
+| `/players/:id` | Profile, stat tiles, win rate by game (chips → `winrate`), history with game/result filters; rename (self/admin) |
+| `/leaderboard` | Podium + ranked list; rank by win rate/wins/games, minimum games filter, search; admin "Recalculate all" |
+| `/users` | Admin: search, role filter, role toggle, create user |
 
-Admin-only controls are hidden with `auth.isAdmin()`; the API enforces roles regardless.
+UI permissions mirror the API (`session.canEdit`, `auth.isAdmin()`); the API/DB enforce them regardless.
 
 ## Conventions
-- Components are standalone with inline templates (session detail uses `session-detail.html`).
-- State in `signal`s; data loaded in `ngOnInit` via the API services.
+- Standalone components, mostly inline templates (session detail uses `.html` + `.scss`).
+- State in `signal`s / `computed`; filtering and sorting are `computed` over loaded data (sessions search is server-side and debounced).
+- Two-way bind form controls to signals with `[ngModel]="x()" (ngModelChange)="x.set($event)"`.
 - Route params arrive as `input()` (`id`, `gameId` query param).
 - Keep comments minimal.
