@@ -9,7 +9,7 @@ import { MatInputModule } from '@angular/material/input';
   selector: 'app-player-dialog',
   imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule],
   template: `
-    <h2 mat-dialog-title>{{ data ? 'Edit player' : 'New player' }}</h2>
+    <h2 mat-dialog-title>Rename player</h2>
     <mat-dialog-content class="dialog-form">
       <mat-form-field>
         <mat-label>Nickname</mat-label>
