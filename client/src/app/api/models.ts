@@ -1,5 +1,5 @@
 export type Role = 'Admin' | 'User';
-export type SessionStatus = 'InProgress' | 'Finished';
+export type SessionStatus = 'Planned' | 'InProgress' | 'Finished';
 export type ParticipationStatus = 'Invited' | 'Declined' | 'Participant' | 'Editor';
 
 export const isActive = (s: ParticipationStatus | null | undefined) => s === 'Participant' || s === 'Editor';

@@ -89,6 +89,7 @@ import { PlayerDialog } from './player-dialog';
             <mat-button-toggle value="won">Won</mat-button-toggle>
             <mat-button-toggle value="lost">Lost</mat-button-toggle>
             <mat-button-toggle value="open">In progress</mat-button-toggle>
+            <mat-button-toggle value="planned">Planned</mat-button-toggle>
           </mat-button-toggle-group>
         </div>
         @if (filteredHistory().length) {
@@ -138,7 +139,7 @@ export class PlayerDetailPage implements OnInit {
   winRate = signal(0);
   selectedGame = signal<number | null>(null);
   historyGame = signal<number | null>(null);
-  result = signal<'all' | 'won' | 'lost' | 'open'>('all');
+  result = signal<'all' | 'won' | 'lost' | 'open' | 'planned'>('all');
 
   canRename = computed(() => this.auth.isAdmin() || this.auth.user()?.playerId === +this.id());
 
@@ -157,6 +158,8 @@ export class PlayerDetailPage implements OnInit {
           return h.status === 'Finished' && !h.isWinner;
         case 'open':
           return h.status === 'InProgress';
+        case 'planned':
+          return h.status === 'Planned';
         default:
           return true;
       }

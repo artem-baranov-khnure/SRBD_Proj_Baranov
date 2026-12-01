@@ -14,7 +14,9 @@ import { SessionsApi } from '../../api/sessions.api';
 import { SessionCard } from '../../shared/session-card';
 import { injectNewSession } from './new-session';
 
-type SortKey = 'newest' | 'oldest' | 'game' | 'players';
+type SortKey = 'newest' | 'oldest' | 'upcoming' | 'status' | 'game' | 'players';
+
+const statusOrder: Record<SessionStatus, number> = { Planned: 0, InProgress: 1, Finished: 2 };
 
 @Component({
   selector: 'app-sessions-list',
@@ -55,6 +57,8 @@ type SortKey = 'newest' | 'oldest' | 'game' | 'players';
           <mat-select [ngModel]="sort()" (ngModelChange)="sort.set($event)">
             <mat-option value="newest">Newest first</mat-option>
             <mat-option value="oldest">Oldest first</mat-option>
+            <mat-option value="upcoming">Upcoming first</mat-option>
+            <mat-option value="status">Status</mat-option>
             <mat-option value="game">Game A–Z</mat-option>
             <mat-option value="players">Most players</mat-option>
           </mat-select>
@@ -68,6 +72,7 @@ type SortKey = 'newest' | 'oldest' | 'game' | 'players';
         </mat-button-toggle-group>
         <mat-button-toggle-group [ngModel]="status()" (ngModelChange)="status.set($event)" aria-label="Status">
           <mat-button-toggle [value]="null">All</mat-button-toggle>
+          <mat-button-toggle value="Planned">Planned</mat-button-toggle>
           <mat-button-toggle value="InProgress">In progress</mat-button-toggle>
           <mat-button-toggle value="Finished">Finished</mat-button-toggle>
         </mat-button-toggle-group>
@@ -119,6 +124,16 @@ export class SessionsListPage implements OnInit {
     switch (this.sort()) {
       case 'oldest':
         return list.sort((a, b) => a.playedAt.localeCompare(b.playedAt));
+      case 'upcoming':
+        return list.sort(
+          (a, b) =>
+            Number(b.status === 'Planned') - Number(a.status === 'Planned') ||
+            (a.status === 'Planned' ? a.playedAt.localeCompare(b.playedAt) : b.playedAt.localeCompare(a.playedAt)),
+        );
+      case 'status':
+        return list.sort(
+          (a, b) => statusOrder[a.status] - statusOrder[b.status] || b.playedAt.localeCompare(a.playedAt),
+        );
       case 'game':
         return list.sort((a, b) => a.gameName.localeCompare(b.gameName) || b.playedAt.localeCompare(a.playedAt));
       case 'players':

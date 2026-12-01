@@ -4,12 +4,23 @@ import { ParticipationStatus, SessionStatus } from '../api/models';
 @Component({
   selector: 'app-session-status',
   template: `{{ label() }}`,
-  host: { class: 'pill', '[class.pill-done]': "status() === 'Finished'", '[class.pill-live]': "status() === 'InProgress'" },
+  host: {
+    class: 'pill',
+    '[class.pill-done]': "status() === 'Finished'",
+    '[class.pill-live]': "status() === 'InProgress'",
+    '[class.pill-planned]': "status() === 'Planned'",
+  },
 })
 export class SessionStatusChip {
   status = input.required<SessionStatus>();
-  label = computed(() => (this.status() === 'Finished' ? 'Finished' : 'In progress'));
+  label = computed(() => sessionStatusLabel[this.status()]);
 }
+
+const sessionStatusLabel: Record<SessionStatus, string> = {
+  Planned: 'Planned',
+  InProgress: 'In progress',
+  Finished: 'Finished',
+};
 
 @Component({
   selector: 'app-role-chip',

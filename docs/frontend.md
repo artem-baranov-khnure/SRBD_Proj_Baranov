@@ -25,7 +25,7 @@ API base URL: `src/app/api/api.config.ts`. Dev logins: `admin`/`admin123`, `arte
 | `core/interceptors.ts` | `authInterceptor` adds Bearer token; `errorInterceptor` shows ProblemDetails `detail` in a snackbar, logs out on 401, then completes the request without emitting |
 | `core/guards.ts` | `authGuard`, `adminGuard` |
 | `shared/avatar.ts` | `app-avatar` (initials, colour from name), `app-avatar-stack` |
-| `shared/chips.ts` | `app-session-status`, `app-role-chip` (dot + text status label) |
+| `shared/chips.ts` | `app-session-status` (Planned = hollow dot, In progress, Finished), `app-role-chip` (dot + text status label) |
 | `shared/player-picker.ts` | Autocomplete + chips multi-select of players (`[(selected)]`, `exclude`, `max`) |
 | `shared/session-card.ts` | Session summary card used on Home, Sessions and Game pages |
 | `shared/confirm-dialog.ts` | Confirm dialog + `confirm()` helper |
@@ -39,12 +39,12 @@ Because `errorInterceptor` swallows errors, page code only handles success; use 
 |---|---|
 | `/login` | Log in / create account |
 | `/` | Home: my stats (incl. most-won game), invitation cards (Join/Decline), my open sessions, recent results |
-| `/sessions` | Search (server-side `search`), Everyone's/Mine, status toggle, game filter, sort |
+| `/sessions` | Search (server-side `search`), Everyone's/Mine, status toggle (All/Planned/In progress/Finished), game filter, sort (newest, oldest, upcoming first = planned soonest on top, status, game, players) |
 | `/sessions/:id` | Session screen: role banner (invited → Join/Decline; participant → Leave), editor actions (Invite, Finish with readiness checklist, Reopen, Edit details, Delete), scoreboard with live placement, ± score editing, role menu (make editor / remove), **per-game winrate per player** (`game-winrates`), pending/declined invitations (cancel / invite again), "Database tools" panel (every N-th score, recalculate winrates) |
 | `/games` | Card grid: search, sort (A–Z / most played / recent), player-count filter, Play → new session; admin add/edit/delete |
 | `/games/:id` | Stats, leaderboard, recent sessions, start a session |
 | `/players` | Card grid with search and sort (name / win rate / wins / games); admin delete |
-| `/players/:id` | Profile, stat tiles, win rate by game (chips → `winrate`), history with game/result filters; rename (self/admin) |
+| `/players/:id` | Profile, stat tiles, win rate by game (chips → `winrate`), history with game/result filters (incl. Planned); rename (self/admin) |
 | `/leaderboard` | Podium + ranked list; rank by win rate/wins/games, minimum games filter, search; admin "Recalculate all" |
 | `/users` | Admin: search, role filter, role toggle, create user |
 

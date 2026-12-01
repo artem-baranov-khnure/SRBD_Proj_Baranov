@@ -61,7 +61,7 @@ Responses are `application/problem+json` (`title`, `status`, `detail`, `instance
 | POST/PUT/DELETE `games[/{id}]` | Admin | `Games` |
 | GET `games/{id}/leaderboard` | any | `fn_GetGameLeaderboard` |
 | GET `invitations` | any (own) | `fn_GetPlayerInvitations` |
-| GET `sessions?gameId=&status=&playerId=&mine=&search=` | any | `vw_SessionSummary` |
+| GET `sessions?gameId=&status=Planned\|InProgress\|Finished&playerId=&mine=&search=` | any | `vw_SessionSummary` (Planned = not started yet) |
 | GET `sessions/{id}` (participants + `myStatus`, `canEdit`) | any | `vw_SessionSummary` + participants |
 | POST `sessions` `{gameId, invitePlayerIds[], playedAt?, notes?}` | any (becomes Editor) | `usp_CreateGameSession` |
 | PUT `sessions/{id}` `{playedAt, notes}` | editor | `usp_UpdateSessionDetails` |

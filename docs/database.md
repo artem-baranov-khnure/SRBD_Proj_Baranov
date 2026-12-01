@@ -61,6 +61,9 @@ One enum per participation row (`CK_SessionParticipants_Status`):
 `CK_SessionParticipants_ActiveOnly` forbids Score/IsWinner on non-active rows.
 Flow: creator → `Editor`; invitees → `Invited` → (`Participant` | `Declined`); editors can promote/demote between `Participant` and `Editor`.
 
+### Session status
+`GameSessions.Status` stores `InProgress` / `Finished`. `vw_SessionSummary` and `fn_GetPlayerHistory` return a derived status: an `InProgress` session whose `PlayedAt` is later than `SYSDATETIME()` (it has not started yet) is reported as **`Planned`**. `PlayedAt` holds local time (the UI sends local date-times). Planned sessions behave like in-progress ones (invites, editing, finishing).
+
 WinRate values are percentages `DECIMAL(5,2)` (0–100). Only `Finished` sessions count toward stats.
 
 ## Indexes
@@ -72,7 +75,7 @@ WinRate values are percentages `DECIMAL(5,2)` (0–100). Only `Finished` session
 - `IX_PlayerGameStats_GameId_WinRate` — leaderboard.
 
 ## Views
-- `vw_SessionSummary` — session + GameName, Min/MaxPlayers, CreatedByNickname, ParticipantCount (active), InvitedCount, TopScore, PlayerNames, Winners.
+- `vw_SessionSummary` — session + GameName, derived Status (see below), Min/MaxPlayers, CreatedByNickname, ParticipantCount (active), InvitedCount, TopScore, PlayerNames, Winners.
 - `vw_PlayerOverallStats` — player totals, TotalLosses, WinRate, DistinctGamesPlayed.
 
 ## Functions

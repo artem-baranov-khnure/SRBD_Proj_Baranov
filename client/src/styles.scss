@@ -303,6 +303,16 @@ code {
   color: var(--felt);
 }
 
+.pill-planned {
+  color: var(--ink);
+
+  &::before {
+    box-sizing: border-box;
+    background: transparent;
+    border: 1.5px solid currentColor;
+  }
+}
+
 .pill-invited {
   color: var(--win);
 }

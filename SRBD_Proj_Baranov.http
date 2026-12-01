@@ -101,7 +101,7 @@ Authorization: Bearer {{token}}
 GET {{host}}/api/invitations
 Authorization: Bearer {{token}}
 
-### Sessions (vw_SessionSummary): gameId, status=InProgress|Finished, playerId, mine=true, search
+### Sessions (vw_SessionSummary): gameId, status=Planned|InProgress|Finished, playerId, mine=true, search
 GET {{host}}/api/sessions?mine=true&search=catan
 Authorization: Bearer {{token}}
 

@@ -93,7 +93,7 @@ export class HomePage implements OnInit {
 
   open = computed(() =>
     this.mine()
-      .filter((s) => s.status === 'InProgress')
+      .filter((s) => s.status !== 'Finished')
       .sort((a, b) => a.playedAt.localeCompare(b.playedAt)),
   );
   recent = computed(() => this.mine().filter((s) => s.status === 'Finished').slice(0, 6));
