@@ -22,7 +22,6 @@ CREATE NONCLUSTERED INDEX IX_GameSessions_CreatedBy
     WHERE CreatedByPlayerId IS NOT NULL;
 GO
 
-DROP INDEX IF EXISTS IX_SessionParticipants_PlayerId ON dbo.SessionParticipants;
 DROP INDEX IF EXISTS IX_SessionParticipants_PlayerId_Status ON dbo.SessionParticipants;
 CREATE NONCLUSTERED INDEX IX_SessionParticipants_PlayerId_Status
     ON dbo.SessionParticipants (PlayerId, Status)
@@ -40,7 +39,4 @@ DROP INDEX IF EXISTS IX_PlayerGameStats_GameId_WinRate ON dbo.PlayerGameStats;
 CREATE NONCLUSTERED INDEX IX_PlayerGameStats_GameId_WinRate
     ON dbo.PlayerGameStats (GameId, WinRate DESC)
     INCLUDE (GamesPlayed, Wins);
-GO
-
-DROP INDEX IF EXISTS IX_AppUsers_PlayerId ON dbo.AppUsers;
 GO

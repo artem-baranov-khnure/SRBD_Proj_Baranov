@@ -4,9 +4,6 @@ SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
 
-DROP TRIGGER IF EXISTS dbo.trg_SessionParticipants_PreventLastRemoval;
-GO
-
 -- Task 2.4, adapted: a session must always keep at least one Editor (an editor is also a participant,
 -- so the last participant can never be removed either). Covers deletes and demotions/status changes.
 -- Whole-session deletes cascade here too; their parent row is already gone, so only existing sessions are checked.

@@ -4,9 +4,6 @@ SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
 
-DROP PROCEDURE IF EXISTS dbo.usp_AddParticipant;
-GO
-
 CREATE OR ALTER PROCEDURE dbo.usp_RegisterUser
     @Username     NVARCHAR(50),
     @PasswordHash NVARCHAR(200),

@@ -1,7 +1,7 @@
 # Database
 
 MSSQL database `BoardGameTracker`. All objects are defined in `database/*.sql`; this is the source of truth.
-Scripts are idempotent (`IF OBJECT_ID ... IS NULL` for tables, `CREATE OR ALTER` for code, `DROP ... IF EXISTS` for indexes/removed objects).
+Scripts are idempotent (`IF OBJECT_ID ... IS NULL` for tables, `CREATE OR ALTER` for code, `DROP INDEX IF EXISTS` before recreating indexes).
 Table changes are not migrated in place: after changing `01_tables.sql`, reset and redeploy.
 Every script starts with `SET QUOTED_IDENTIFIER ON` (required by filtered indexes) — always run `sqlcmd` with `-I`.
 
