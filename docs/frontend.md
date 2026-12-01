@@ -1,7 +1,7 @@
 # Frontend
 
 Angular 22 (standalone components, signals, zoneless) + Angular Material, in `client/`.
-Card-based UI (no data tables); every backend endpoint is reachable from the UI.
+Minimal, flat UI: cards and bordered lists (no data tables), text-first with few icons, one accent colour; every backend endpoint is reachable from the UI.
 
 ## Run
 ```
@@ -15,7 +15,7 @@ API base URL: `src/app/api/api.config.ts`. Dev logins: `admin`/`admin123`, `arte
 ## Structure (`client/src/app`)
 | Path | Purpose |
 |---|---|
-| `app.ts/.html/.scss` | Shell: top toolbar (nav, invitations bell with badge + quick accept/decline, user menu) and a single router outlet |
+| `app.ts/.html/.scss` | Shell: top bar (text nav with underlined active link, invitations bell with badge + quick join/decline, user menu) and a single router outlet |
 | `app.routes.ts` | Lazy routes; all except `/login` behind `authGuard`, `/users` behind `adminGuard` |
 | `app.config.ts` | Router (component input binding), HttpClient + interceptors |
 | `api/models.ts` | Interfaces matching API JSON; `ParticipationStatus`, `isActive()` |
@@ -25,12 +25,12 @@ API base URL: `src/app/api/api.config.ts`. Dev logins: `admin`/`admin123`, `arte
 | `core/interceptors.ts` | `authInterceptor` adds Bearer token; `errorInterceptor` shows ProblemDetails `detail` in a snackbar, logs out on 401, then completes the request without emitting |
 | `core/guards.ts` | `authGuard`, `adminGuard` |
 | `shared/avatar.ts` | `app-avatar` (initials, colour from name), `app-avatar-stack` |
-| `shared/chips.ts` | `app-session-status`, `app-role-chip` (participation status pill) |
+| `shared/chips.ts` | `app-session-status`, `app-role-chip` (dot + text status label) |
 | `shared/player-picker.ts` | Autocomplete + chips multi-select of players (`[(selected)]`, `exclude`, `max`) |
 | `shared/session-card.ts` | Session summary card used on Home, Sessions and Game pages |
 | `shared/confirm-dialog.ts` | Confirm dialog + `confirm()` helper |
 | `pages/sessions/new-session.ts` | `injectNewSession()` → opens the create dialog and navigates to the new session |
-| `src/styles.scss` | Material theme (violet/orange, Inter + Fredoka) and shared classes: `page`, `page-header`, `toolbar-row`, `grid`, `tile`, `stat-tiles`, `pill-*`, `winrate-bar`, `empty` |
+| `src/styles.scss` | Minimal Material theme (felt green accent, Instrument Sans, density -2, design tokens `--ink`, `--muted`, `--line`, `--felt`, `--win`) and shared classes: `page`, `back`, `page-header`, `toolbar-row`, `grid`, `tile`, `list`/`list-row`, `stat-tiles`, `pill-*`, `winrate-bar`, `empty` |
 
 Because `errorInterceptor` swallows errors, page code only handles success; use `finalize`/`complete` for cleanup that must run on failure too.
 
