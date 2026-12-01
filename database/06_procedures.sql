@@ -205,10 +205,11 @@ BEGIN
 
     DECLARE @Invites TABLE (PlayerId INT PRIMARY KEY);
     INSERT INTO @Invites (PlayerId)
-    SELECT DISTINCT TRY_CAST(LTRIM(RTRIM(value)) AS INT)
+    SELECT DISTINCT x.PlayerId
     FROM STRING_SPLIT(ISNULL(@InvitePlayerIds, N''), N',')
-    WHERE TRY_CAST(LTRIM(RTRIM(value)) AS INT) IS NOT NULL
-      AND TRY_CAST(LTRIM(RTRIM(value)) AS INT) <> @CreatorPlayerId;
+    CROSS APPLY (SELECT TRY_CAST(NULLIF(LTRIM(RTRIM(value)), N'') AS INT) AS PlayerId) x
+    WHERE x.PlayerId IS NOT NULL
+      AND x.PlayerId <> @CreatorPlayerId;
 
     DECLARE @Count INT = 1 + (SELECT COUNT(*) FROM @Invites);
     IF @Count > @MaxPlayers
