@@ -179,4 +179,9 @@
     </mat-accordion>
     }
   </div>
+} @else if (loading()) {
+  <div class="page">
+    <app-skeleton variant="header" />
+    <app-skeleton variant="list" [count]="4" />
+  </div>
 }

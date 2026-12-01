@@ -15,20 +15,22 @@ API base URL: `src/app/api/api.config.ts`. Dev logins: `admin`/`admin123`, `arte
 ## Structure (`client/src/app`)
 | Path | Purpose |
 |---|---|
-| `app.ts/.html/.scss` | Shell: top bar (text nav with underlined active link, invitations bell with badge + quick join/decline, user menu) and a single router outlet |
-| `app.routes.ts` | Lazy routes; all except `/login` behind `authGuard`, `/users` behind `adminGuard` |
-| `app.config.ts` | Router (component input binding), HttpClient + interceptors |
+| `app.ts/.html/.scss` | Shell: top bar (text nav with underlined active link, invitations bell with badge + quick join/decline, user menu, thin progress bar while API requests are pending) and a single router outlet |
+| `app.routes.ts` | Lazy routes (all preloaded in the background after start-up, `PreloadAllModules`); all except `/login` behind `authGuard`, `/users` behind `adminGuard` |
+| `app.config.ts` | Router (component input binding, preloading), HttpClient + interceptors |
 | `api/models.ts` | Interfaces matching API JSON; `ParticipationStatus`, `isActive()` |
 | `api/params.ts` | `PageParams`, `toParams()` (query object → `HttpParams`, arrays as repeated keys) |
 | `api/*.api.ts` | One injectable per backend area (`PlayersApi`, `GamesApi`, `SessionsApi` incl. invitations, `StatsApi`, `UsersApi`) |
 | `core/auth.service.ts` | Login/register/logout; JWT + user (with `playerId`, `username`) in signals and `localStorage` (`bgt_auth`) |
 | `core/invitations.store.ts` | Pending invitations signal (refreshed on login and every navigation), `respond()` |
+| `core/http-activity.ts` | `HttpActivity` + `activityInterceptor`: counts requests in flight; `busy` turns on only after 150 ms so fast responses never flash the bar |
 | `core/interceptors.ts` | `authInterceptor` adds Bearer token; `errorInterceptor` shows ProblemDetails `detail` in a snackbar, logs out on 401, then completes the request without emitting |
 | `core/guards.ts` | `authGuard`, `adminGuard` |
 | `shared/avatar.ts` | `app-avatar` (initials, colour from name), `app-avatar-stack` |
 | `shared/chips.ts` | `app-session-status` (Planned = hollow dot, In progress, Finished), `app-role-chip` (dot + text status label) |
 | `shared/player-picker.ts` | Autocomplete + chips multi-select of players, searched on the server (`[(selected)]`, `exclude`, `max`) |
 | `shared/loader.ts` | `loader(params, fetch)` → `{ value, loading, reload }`: refetches when params change, cancels the previous request, keeps the last value while loading; `debounced(signal)` |
+| `shared/skeleton.ts` | `app-skeleton` placeholders (`cards`, `list`, `tiles`, `header`) shown while a page's first response is loading |
 | `shared/pager.ts` | `app-pager` (`mat-paginator`, hidden when everything fits on one page; `[(page)]`) |
 | `shared/session-card.ts` | Session summary card used on Home, Sessions and Game pages |
 | `shared/confirm-dialog.ts` | Confirm dialog + `confirm()` helper |
@@ -58,6 +60,7 @@ UI permissions mirror the API (`session.canEdit`, `auth.isAdmin()`); the API/DB 
 ## Conventions
 - Standalone components, mostly inline templates (session detail uses `.html` + `.scss`).
 - State in `signal`s / `computed`. **Searching, filtering, sorting and paging are done by the API**; pages only hold the filter signals and pass them to a `loader`. Search inputs are `debounced`; the page signal is a `linkedSignal` that resets to 1 when a filter changes.
+- Loading UX: show `<app-skeleton>` in an `@else if (x.loading())` branch while nothing is loaded yet; once data exists keep it on screen and add `[class.stale]="x.loading()"` (dimmed) while the next page/filter loads. Independent requests of a page are fired in parallel (no waterfalls).
 - Two-way bind form controls to signals with `[ngModel]="x()" (ngModelChange)="x.set($event)"`.
 - Route params arrive as `input()` (`id`, `gameId` query param).
 - Form fields default to `outline` with dynamic subscript (`MAT_FORM_FIELD_DEFAULT_OPTIONS`); use `class="compact"` (40px) in toolbars and a placeholder instead of a label for search inputs.

@@ -14,10 +14,11 @@ import { Avatar } from '../../shared/avatar';
 import { debounced, loader } from '../../shared/loader';
 import { Pager } from '../../shared/pager';
 import { CreateUserDialog, CreateUserResult } from './create-user-dialog';
+import { Skeleton } from '../../shared/skeleton';
 
 @Component({
   selector: 'app-users',
-  imports: [FormsModule, DatePipe, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatInputModule, Avatar, Pager],
+  imports: [FormsModule, DatePipe, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatInputModule, Avatar, Pager, Skeleton],
   template: `
     <div class="page">
       <div class="page-header">
@@ -37,7 +38,7 @@ import { CreateUserDialog, CreateUserResult } from './create-user-dialog';
       </div>
 
       @if (users.value(); as r) {
-        <div class="list">
+        <div class="list" [class.stale]="users.loading()">
           @for (u of r.items; track u.userId) {
             <div class="list-row user-row">
               <app-avatar [name]="u.username" [size]="32" />
@@ -56,6 +57,8 @@ import { CreateUserDialog, CreateUserResult } from './create-user-dialog';
           }
         </div>
         <app-pager [total]="r.totalCount" [pageSize]="pageSize" [(page)]="page" />
+      } @else if (users.loading()) {
+        <app-skeleton variant="list" [count]="6" />
       }
     </div>
   `,

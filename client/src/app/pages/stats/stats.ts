@@ -12,6 +12,7 @@ import { AuthService } from '../../core/auth.service';
 import { Avatar } from '../../shared/avatar';
 import { debounced, loader } from '../../shared/loader';
 import { Pager } from '../../shared/pager';
+import { Skeleton } from '../../shared/skeleton';
 
 type SortKey = NonNullable<LeaderboardQuery['sort']>;
 
@@ -19,7 +20,7 @@ const PAGE_SIZE = 20;
 
 @Component({
   selector: 'app-stats',
-  imports: [FormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatInputModule, Avatar, Pager],
+  imports: [FormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatInputModule, Avatar, Pager, Skeleton],
   template: `
     <div class="page">
       <div class="page-header">
@@ -60,7 +61,7 @@ const PAGE_SIZE = 20;
         }
 
         @if (rest().length) {
-          <div class="list">
+          <div class="list" [class.stale]="board.loading()">
             @for (s of rest(); track s.playerId) {
               <a class="list-row clickable" [routerLink]="['/players', s.playerId]" [class.me]="s.playerId === auth.user()?.playerId">
                 <span class="rank">{{ s.place }}</span>
@@ -77,6 +78,8 @@ const PAGE_SIZE = 20;
           <div class="empty"><p>No players match.</p></div>
         }
         <app-pager [total]="r.totalCount" [pageSize]="pageSize" [(page)]="page" />
+      } @else if (board.loading()) {
+        <app-skeleton variant="list" [count]="8" />
       }
     </div>
   `,

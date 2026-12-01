@@ -421,3 +421,10 @@ code {
     animation: none !important;
   }
 }
+
+// Previous results stay visible (dimmed) while the next page or filter loads.
+.stale {
+  opacity: 0.55;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}

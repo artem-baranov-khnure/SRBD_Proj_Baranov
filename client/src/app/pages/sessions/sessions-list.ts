@@ -13,6 +13,7 @@ import { debounced, loader } from '../../shared/loader';
 import { Pager } from '../../shared/pager';
 import { SessionCard } from '../../shared/session-card';
 import { injectNewSession } from './new-session';
+import { Skeleton } from '../../shared/skeleton';
 
 const PAGE_SIZE = 12;
 
@@ -28,6 +29,7 @@ const PAGE_SIZE = 12;
     MatIconModule,
     SessionCard,
     Pager,
+    Skeleton,
   ],
   template: `
     <div class="page">
@@ -80,13 +82,15 @@ const PAGE_SIZE = 12;
 
       @if (sessions.value(); as r) {
         @if (r.items.length) {
-          <div class="grid">
+          <div class="grid" [class.stale]="sessions.loading()">
             @for (s of r.items; track s.sessionId) { <app-session-card [session]="s" /> }
           </div>
           <app-pager [total]="r.totalCount" [pageSize]="pageSize" [(page)]="page" />
         } @else {
           <div class="empty"><p>No sessions match these filters.</p></div>
         }
+      } @else if (sessions.loading()) {
+        <app-skeleton variant="cards" [count]="6" />
       }
     </div>
   `,

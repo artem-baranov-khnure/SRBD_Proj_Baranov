@@ -44,6 +44,9 @@
         <button mat-menu-item (click)="logout()">Log out</button>
       </mat-menu>
     </div>
+    @if (activity.busy()) {
+      <div class="activity"><mat-progress-bar mode="indeterminate" aria-label="Loading" /></div>
+    }
   </header>
 }
 

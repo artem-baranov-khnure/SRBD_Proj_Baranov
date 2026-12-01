@@ -8,10 +8,11 @@ import { Avatar } from '../../shared/avatar';
 import { loader } from '../../shared/loader';
 import { SessionCard } from '../../shared/session-card';
 import { injectNewSession } from '../sessions/new-session';
+import { Skeleton } from '../../shared/skeleton';
 
 @Component({
   selector: 'app-game-detail',
-  imports: [RouterLink, DecimalPipe, MatButtonModule, Avatar, SessionCard],
+  imports: [RouterLink, DecimalPipe, MatButtonModule, Avatar, SessionCard, Skeleton],
   template: `
     @if (game.value(); as g) {
       <div class="page">
@@ -43,16 +44,24 @@ import { injectNewSession } from '../sessions/new-session';
           </div>
         } @else if (leaderboard.value()) {
           <div class="empty"><p>No finished sessions yet.</p></div>
+        } @else if (leaderboard.loading()) {
+          <app-skeleton variant="list" [count]="3" />
         }
 
         <h2 class="section-title">Sessions
           <span class="spacer"></span>
           <a class="small" routerLink="/sessions" [queryParams]="{ gameId: g.gameId }">See all</a>
         </h2>
-        <div class="grid">
-          @for (s of sessions.value()?.items; track s.sessionId) { <app-session-card [session]="s" /> }
-        </div>
+        @if (sessions.value(); as r) {
+          <div class="grid">
+            @for (s of r.items; track s.sessionId) { <app-session-card [session]="s" /> }
+          </div>
+        } @else if (sessions.loading()) {
+          <app-skeleton variant="cards" [count]="3" />
+        }
       </div>
+    } @else if (game.loading()) {
+      <div class="page"><app-skeleton variant="header" /><app-skeleton variant="tiles" [count]="3" /></div>
     }
   `,
   styles: `

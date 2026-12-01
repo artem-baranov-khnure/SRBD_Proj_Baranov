@@ -17,12 +17,13 @@ import { Avatar } from '../../shared/avatar';
 import { confirm } from '../../shared/confirm-dialog';
 import { debounced, loader } from '../../shared/loader';
 import { Pager } from '../../shared/pager';
+import { Skeleton } from '../../shared/skeleton';
 
 const PAGE_SIZE = 12;
 
 @Component({
   selector: 'app-players-list',
-  imports: [FormsModule, DecimalPipe, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatIconModule, MatMenuModule, Avatar, Pager],
+  imports: [FormsModule, DecimalPipe, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatIconModule, MatMenuModule, Avatar, Pager, Skeleton],
   template: `
     <div class="page">
       <div class="page-header"><h1>Players</h1></div>
@@ -44,7 +45,7 @@ const PAGE_SIZE = 12;
 
       @if (players.value(); as r) {
         @if (r.items.length) {
-          <div class="grid">
+          <div class="grid" [class.stale]="players.loading()">
             @for (p of r.items; track p.playerId) {
               <div class="tile clickable player" (click)="open(p)">
                 <div class="row">
@@ -75,6 +76,8 @@ const PAGE_SIZE = 12;
         } @else {
           <div class="empty"><p>No players match.</p></div>
         }
+      } @else if (players.loading()) {
+        <app-skeleton variant="cards" [count]="6" />
       }
     </div>
   `,

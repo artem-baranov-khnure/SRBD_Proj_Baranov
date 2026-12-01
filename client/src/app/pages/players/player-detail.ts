@@ -16,6 +16,7 @@ import { Avatar } from '../../shared/avatar';
 import { RoleChip, SessionStatusChip } from '../../shared/chips';
 import { loader } from '../../shared/loader';
 import { Pager } from '../../shared/pager';
+import { Skeleton } from '../../shared/skeleton';
 import { PlayerDialog } from './player-dialog';
 
 @Component({
@@ -34,6 +35,7 @@ import { PlayerDialog } from './player-dialog';
     RoleChip,
     SessionStatusChip,
     Pager,
+    Skeleton,
   ],
   template: `
     @if (player.value(); as p) {
@@ -97,7 +99,7 @@ import { PlayerDialog } from './player-dialog';
         </div>
         @if (history.value(); as r) {
           @if (r.items.length) {
-            <div class="list">
+            <div class="list" [class.stale]="history.loading()">
               @for (h of r.items; track h.sessionId) {
                 <a class="list-row clickable history-row" [routerLink]="['/sessions', h.sessionId]">
                   <div class="grow">
@@ -115,8 +117,12 @@ import { PlayerDialog } from './player-dialog';
           } @else {
             <div class="empty"><p>No games here yet.</p></div>
           }
+        } @else if (history.loading()) {
+          <app-skeleton variant="list" [count]="5" />
         }
       </div>
+    } @else if (player.loading()) {
+      <div class="page"><app-skeleton variant="header" /><app-skeleton variant="tiles" [count]="4" /></div>
     }
   `,
   styles: `

@@ -19,6 +19,7 @@ import { debounced, loader } from '../../shared/loader';
 import { Pager } from '../../shared/pager';
 import { injectNewSession } from '../sessions/new-session';
 import { GameDialog } from './game-dialog';
+import { Skeleton } from '../../shared/skeleton';
 
 const PAGE_SIZE = 12;
 
@@ -35,6 +36,7 @@ const PAGE_SIZE = 12;
     MatIconModule,
     MatMenuModule,
     Pager,
+    Skeleton,
   ],
   template: `
     <div class="page">
@@ -70,7 +72,7 @@ const PAGE_SIZE = 12;
 
       @if (games.value(); as r) {
         @if (r.items.length) {
-          <div class="grid">
+          <div class="grid" [class.stale]="games.loading()">
             @for (g of r.items; track g.gameId) {
               <div class="tile clickable game" (click)="open(g)">
                 <div class="row">
@@ -99,6 +101,8 @@ const PAGE_SIZE = 12;
         } @else {
           <div class="empty"><p>No games match.</p></div>
         }
+      } @else if (games.loading()) {
+        <app-skeleton variant="cards" [count]="6" />
       }
     </div>
   `,

@@ -10,7 +10,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router, RouterLink } from '@angular/router';
-import { concatMap, filter, from, switchMap } from 'rxjs';
+import { concatMap, filter, finalize, from, switchMap } from 'rxjs';
 import {
   EveryNthScore,
   GameWinrate,
@@ -25,6 +25,7 @@ import { InvitationsStore } from '../../core/invitations.store';
 import { Avatar } from '../../shared/avatar';
 import { RoleChip, SessionStatusChip } from '../../shared/chips';
 import { confirm } from '../../shared/confirm-dialog';
+import { Skeleton } from '../../shared/skeleton';
 import { DetailsDialogData, InviteDialog, SessionDetailsDialog } from './session-dialogs';
 
 @Component({
@@ -44,6 +45,7 @@ import { DetailsDialogData, InviteDialog, SessionDetailsDialog } from './session
     Avatar,
     RoleChip,
     SessionStatusChip,
+    Skeleton,
   ],
   templateUrl: './session-detail.html',
   styleUrl: './session-detail.scss',
@@ -58,6 +60,7 @@ export class SessionDetailPage implements OnInit {
   private router = inject(Router);
 
   session = signal<SessionDetails | null>(null);
+  loading = signal(true);
   winrates = signal<GameWinrate[]>([]);
   everyNth = signal<EveryNthScore[] | null>(null);
   recalculated = signal<SessionWinrate[] | null>(null);
@@ -102,14 +105,24 @@ export class SessionDetailPage implements OnInit {
     return +this.id();
   }
 
+  // Session and winrates are requested in parallel; after an action only the winrates are refreshed.
   load() {
-    this.api.get(this.sessionId).subscribe((s) => this.set(s));
+    this.loading.set(true);
+    this.api
+      .get(this.sessionId)
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe((s) => this.set(s, false));
+    this.loadWinrates();
   }
 
-  private set(s: SessionDetails) {
+  private set(s: SessionDetails, refreshWinrates = true) {
     this.session.set(s);
     this.drafts.set({});
-    this.api.gameWinrates(s.sessionId).subscribe((w) => this.winrates.set(w));
+    if (refreshWinrates) this.loadWinrates();
+  }
+
+  private loadWinrates() {
+    this.api.gameWinrates(this.sessionId).subscribe((w) => this.winrates.set(w));
   }
 
   isMe(p: Participant) {
@@ -212,7 +225,7 @@ export class SessionDetailPage implements OnInit {
   recalculate() {
     this.api.recalculateWinrates(this.sessionId).subscribe((w) => {
       this.recalculated.set(w);
-      this.api.gameWinrates(this.sessionId).subscribe((r) => this.winrates.set(r));
+      this.loadWinrates();
     });
   }
 

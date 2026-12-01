@@ -4,9 +4,11 @@ import { MatBadgeModule } from '@angular/material/badge';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { filter } from 'rxjs';
+import { filter, skip } from 'rxjs';
 import { AuthService } from './core/auth.service';
+import { HttpActivity } from './core/http-activity';
 import { InvitationsStore } from './core/invitations.store';
 import { Avatar } from './shared/avatar';
 
@@ -21,6 +23,7 @@ import { Avatar } from './shared/avatar';
     MatButtonModule,
     MatBadgeModule,
     MatMenuModule,
+    MatProgressBarModule,
     Avatar,
   ],
   templateUrl: './app.html',
@@ -29,6 +32,7 @@ import { Avatar } from './shared/avatar';
 export class App {
   protected auth = inject(AuthService);
   protected invitations = inject(InvitationsStore);
+  protected activity = inject(HttpActivity);
   private router = inject(Router);
 
   protected links = [
@@ -44,8 +48,9 @@ export class App {
       if (this.auth.isLoggedIn()) this.invitations.refresh();
       else this.invitations.clear();
     });
+    // The first navigation is already covered by the effect above.
     this.router.events
-      .pipe(filter((e) => e instanceof NavigationEnd))
+      .pipe(filter((e) => e instanceof NavigationEnd), skip(1))
       .subscribe(() => this.auth.isLoggedIn() && this.invitations.refresh());
   }
 

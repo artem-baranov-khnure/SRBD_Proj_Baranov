@@ -9,10 +9,11 @@ import { InvitationsStore } from '../../core/invitations.store';
 import { loader } from '../../shared/loader';
 import { SessionCard } from '../../shared/session-card';
 import { injectNewSession } from '../sessions/new-session';
+import { Skeleton } from '../../shared/skeleton';
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, DatePipe, DecimalPipe, MatButtonModule, SessionCard],
+  imports: [RouterLink, DatePipe, DecimalPipe, MatButtonModule, SessionCard, Skeleton],
   template: `
     <div class="page">
       <div class="page-header">
@@ -32,6 +33,8 @@ import { injectNewSession } from '../sessions/new-session';
             <div class="label">Most wins in</div>
           </div>
         </div>
+      } @else if (me.loading()) {
+        <app-skeleton variant="tiles" [count]="4" />
       }
 
       @if (invitations.count() > 0) {
@@ -56,7 +59,7 @@ import { injectNewSession } from '../sessions/new-session';
         <span class="spacer"></span><a class="small" routerLink="/sessions">All sessions</a></h2>
       @if (open.value(); as r) {
         @if (r.items.length) {
-          <div class="grid">
+          <div class="grid" [class.stale]="open.loading()">
             @for (s of r.items; track s.sessionId) { <app-session-card [session]="s" /> }
           </div>
         } @else {
@@ -65,17 +68,21 @@ import { injectNewSession } from '../sessions/new-session';
             <button mat-stroked-button (click)="newSession()">Start a session</button>
           </div>
         }
+      } @else if (open.loading()) {
+        <app-skeleton variant="cards" [count]="3" />
       }
 
       <h2 class="section-title">Recent results</h2>
       @if (recent.value(); as r) {
         @if (r.items.length) {
-          <div class="grid">
+          <div class="grid" [class.stale]="recent.loading()">
             @for (s of r.items; track s.sessionId) { <app-session-card [session]="s" /> }
           </div>
         } @else {
           <p class="muted">No finished games yet.</p>
         }
+      } @else if (recent.loading()) {
+        <app-skeleton variant="cards" [count]="3" />
       }
     </div>
   `,
