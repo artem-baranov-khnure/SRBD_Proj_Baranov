@@ -40,7 +40,7 @@ Because `errorInterceptor` swallows errors, page code only handles success; use 
 | `/login` | Log in / create account |
 | `/` | Home: my stats (incl. most-won game), invitation cards (Join/Decline), my open sessions, recent results |
 | `/sessions` | Search (server-side `search`), Everyone's/Mine, status toggle (All/Planned/In progress/Finished), game filter, sort (newest, oldest, upcoming first = planned soonest on top, status, game, players) |
-| `/sessions/:id` | Session screen: role banner (invited → Join/Decline; participant → Leave), editor actions (Invite, Finish with readiness checklist, Reopen, Edit details, Delete), scoreboard with live placement, ± score editing, role menu (make editor / remove), **per-game winrate per player** (`game-winrates`), pending/declined invitations (cancel / invite again), "Database tools" panel (every N-th score, recalculate winrates) |
+| `/sessions/:id` | Session screen: role banner (invited → Join/Decline; participant → Leave), editor actions (Invite, Finish with readiness checklist, Reopen, Edit details, Delete), scoreboard with live placement, ± score editing, role menu (make editor / remove), **per-game winrate per player** (`game-winrates`), pending/declined invitations (cancel / invite again), admin-only "Admin tools" panel (every N-th score, recalculate winrates) |
 | `/games` | Card grid: search, sort (A–Z / most played / recent), player-count filter, Play → new session; admin add/edit/delete |
 | `/games/:id` | Stats, leaderboard, recent sessions, start a session |
 | `/players` | Card grid with search and sort (name / win rate / wins / games); admin delete |
@@ -55,4 +55,6 @@ UI permissions mirror the API (`session.canEdit`, `auth.isAdmin()`); the API/DB 
 - State in `signal`s / `computed`; filtering and sorting are `computed` over loaded data (sessions search is server-side and debounced).
 - Two-way bind form controls to signals with `[ngModel]="x()" (ngModelChange)="x.set($event)"`.
 - Route params arrive as `input()` (`id`, `gameId` query param).
+- Form fields default to `outline` with dynamic subscript (`MAT_FORM_FIELD_DEFAULT_OPTIONS`); use `class="compact"` (40px) in toolbars and a placeholder instead of a label for search inputs.
+- Don't show database object names (functions/procedures) in the UI.
 - Keep comments minimal.
