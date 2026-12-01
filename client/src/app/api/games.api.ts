@@ -1,15 +1,26 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { API_URL } from './api.config';
-import { Game, GameRequest, GameWithStats, LeaderboardEntry } from './models';
+import { Game, GameRequest, GameWithStats, LeaderboardEntry, PagedResult } from './models';
+import { PageParams, toParams } from './params';
+
+export interface GameQuery extends PageParams {
+  search?: string;
+  players?: number | null;
+  sort?: 'name' | 'popular' | 'recent';
+}
 
 @Injectable({ providedIn: 'root' })
 export class GamesApi {
   private http = inject(HttpClient);
   private url = `${API_URL}/games`;
 
-  getAll() {
-    return this.http.get<GameWithStats[]>(this.url);
+  getPage(query: GameQuery = {}) {
+    return this.http.get<PagedResult<GameWithStats>>(this.url, { params: toParams(query) });
+  }
+
+  lookup() {
+    return this.http.get<Game[]>(`${this.url}/lookup`);
   }
 
   get(id: number) {

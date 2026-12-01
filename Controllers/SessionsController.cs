@@ -10,10 +10,8 @@ namespace SRBD_Proj_Baranov.Controllers;
 public class SessionsController(SessionsRepository sessions) : ControllerBase
 {
     [HttpGet]
-    public Task<IEnumerable<SessionSummary>> GetAll(
-        [FromQuery] int? gameId, [FromQuery] string? status, [FromQuery] int? playerId,
-        [FromQuery] bool mine = false, [FromQuery] string? search = null) =>
-        sessions.GetAllAsync(new SessionFilter(gameId, status, mine ? User.GetPlayerId() : playerId, search));
+    public Task<PagedResult<SessionSummary>> GetAll([FromQuery] SessionQuery query) =>
+        sessions.GetPageAsync(query, query.Mine ? User.GetPlayerId() : query.PlayerId);
 
     [HttpGet("{id:int}")]
     public Task<ActionResult<SessionDetails>> Get(int id) => Details(id);

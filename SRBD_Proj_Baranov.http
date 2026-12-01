@@ -19,7 +19,7 @@ GET {{host}}/api/auth/me
 Authorization: Bearer {{token}}
 
 ### Users (admin)
-GET {{host}}/api/users
+GET {{host}}/api/users?search=a&role=User&page=1&pageSize=20
 Authorization: Bearer {{token}}
 
 ### Create user (admin)
@@ -37,7 +37,7 @@ Content-Type: application/json
 { "role": "Admin" }
 
 ### Players
-GET {{host}}/api/players
+GET {{host}}/api/players?search=a&sort=winRate&exclude=1&page=1&pageSize=12
 Authorization: Bearer {{token}}
 
 ###
@@ -60,7 +60,11 @@ GET {{host}}/api/players/2/most-won-game
 Authorization: Bearer {{token}}
 
 ### Player history (fn_GetPlayerHistory)
-GET {{host}}/api/players/2/history
+GET {{host}}/api/players/2/history?result=won&page=1&pageSize=10
+Authorization: Bearer {{token}}
+
+### Games the player took part in
+GET {{host}}/api/players/2/games
 Authorization: Bearer {{token}}
 
 ### Player winrate (fn_GetPlayerWinRate), omit gameId for overall
@@ -68,7 +72,11 @@ GET {{host}}/api/players/2/winrate?gameId=1
 Authorization: Bearer {{token}}
 
 ### Games
-GET {{host}}/api/games
+GET {{host}}/api/games?search=&players=4&sort=popular&page=1
+Authorization: Bearer {{token}}
+
+### All games for selects
+GET {{host}}/api/games/lookup
 Authorization: Bearer {{token}}
 
 ###
@@ -102,7 +110,7 @@ GET {{host}}/api/invitations
 Authorization: Bearer {{token}}
 
 ### Sessions (vw_SessionSummary): gameId, status=Planned|InProgress|Finished, playerId, mine=true, search
-GET {{host}}/api/sessions?mine=true&search=catan
+GET {{host}}/api/sessions?mine=true&search=catan&status=Open&sort=upcoming&page=1&pageSize=12
 Authorization: Bearer {{token}}
 
 ###
@@ -184,7 +192,7 @@ GET {{host}}/api/sessions/6/every-nth-score?step=2
 Authorization: Bearer {{token}}
 
 ### Overall stats (vw_PlayerOverallStats)
-GET {{host}}/api/stats/players
+GET {{host}}/api/stats/players?sort=wins&minGames=3&page=1&pageSize=20
 Authorization: Bearer {{token}}
 
 ### Recalculate all - admin (usp_RecalculateAllStats)

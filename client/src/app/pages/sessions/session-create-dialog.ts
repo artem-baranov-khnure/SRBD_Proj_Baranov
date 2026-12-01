@@ -6,8 +6,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { GamesApi } from '../../api/games.api';
-import { CreateSessionRequest, Game, Player } from '../../api/models';
-import { PlayersApi } from '../../api/players.api';
+import { CreateSessionRequest, Game } from '../../api/models';
 import { AuthService } from '../../core/auth.service';
 import { PlayerPicker } from '../../shared/player-picker';
 
@@ -36,7 +35,7 @@ export function toLocalInput(date: Date): string {
         <input matInput type="datetime-local" [(ngModel)]="playedAt" />
       </mat-form-field>
 
-      <app-player-picker [players]="players()" [exclude]="me()" [max]="maxInvites()" [(selected)]="invites" />
+      <app-player-picker [exclude]="me()" [max]="maxInvites()" [(selected)]="invites" />
 
       @if (game(); as g) {
         <p class="muted hint">
@@ -63,11 +62,9 @@ export class SessionCreateDialog implements OnInit {
   private ref = inject(MatDialogRef<SessionCreateDialog, CreateSessionRequest>);
   private data = inject<{ gameId?: number } | null>(MAT_DIALOG_DATA, { optional: true });
   private gamesApi = inject(GamesApi);
-  private playersApi = inject(PlayersApi);
   private auth = inject(AuthService);
 
   games = signal<Game[]>([]);
-  players = signal<Player[]>([]);
   gameId = signal<number | null>(this.data?.gameId ?? null);
   invites = signal<number[]>([]);
   playedAt = toLocalInput(new Date());
@@ -78,8 +75,7 @@ export class SessionCreateDialog implements OnInit {
   maxInvites = computed(() => (this.game() ? this.game()!.maxPlayers - 1 : null));
 
   ngOnInit() {
-    this.gamesApi.getAll().subscribe((g) => this.games.set(g));
-    this.playersApi.getAll().subscribe((p) => this.players.set(p));
+    this.gamesApi.lookup().subscribe((g) => this.games.set(g));
   }
 
   save() {

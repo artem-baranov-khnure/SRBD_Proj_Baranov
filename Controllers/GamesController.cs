@@ -10,7 +10,10 @@ namespace SRBD_Proj_Baranov.Controllers;
 public class GamesController(GamesRepository games) : ControllerBase
 {
     [HttpGet]
-    public Task<IEnumerable<GameWithStats>> GetAll() => games.GetAllAsync();
+    public Task<PagedResult<GameWithStats>> GetAll([FromQuery] GameQuery query) => games.GetPageAsync(query);
+
+    [HttpGet("lookup")]
+    public Task<IEnumerable<Game>> Lookup() => games.GetLookupAsync();
 
     [HttpGet("{id:int}")]
     public async Task<ActionResult<Game>> Get(int id) =>

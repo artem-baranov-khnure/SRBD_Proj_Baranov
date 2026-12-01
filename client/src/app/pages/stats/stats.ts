@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -7,15 +7,19 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
 import { PlayerOverallStats } from '../../api/models';
-import { StatsApi } from '../../api/stats.api';
+import { LeaderboardQuery, StatsApi } from '../../api/stats.api';
 import { AuthService } from '../../core/auth.service';
 import { Avatar } from '../../shared/avatar';
+import { debounced, loader } from '../../shared/loader';
+import { Pager } from '../../shared/pager';
 
-type SortKey = 'winRate' | 'wins' | 'games';
+type SortKey = NonNullable<LeaderboardQuery['sort']>;
+
+const PAGE_SIZE = 20;
 
 @Component({
   selector: 'app-stats',
-  imports: [FormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatInputModule, Avatar],
+  imports: [FormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatInputModule, Avatar, Pager],
   template: `
     <div class="page">
       <div class="page-header">
@@ -41,35 +45,38 @@ type SortKey = 'winRate' | 'wins' | 'games';
         </mat-button-toggle-group>
       </div>
 
-      @if (!search() && podium().length) {
-        <div class="podium">
-          @for (p of podium(); track p.stat.playerId) {
-            <a class="tile clickable step" [class.first]="p.place === 1" [routerLink]="['/players', p.stat.playerId]">
-              <span class="place">{{ p.place }}</span>
-              <app-avatar [name]="p.stat.username" [size]="40" />
-              <strong>{{ p.stat.username }}</strong>
-              <span class="metric">{{ metric(p.stat) }}</span>
-            </a>
-          }
-        </div>
-      }
+      @if (board.value(); as r) {
+        @if (podium().length) {
+          <div class="podium">
+            @for (p of podium(); track p.playerId) {
+              <a class="tile clickable step" [class.first]="p.place === 1" [routerLink]="['/players', p.playerId]">
+                <span class="place">{{ p.place }}</span>
+                <app-avatar [name]="p.username" [size]="40" />
+                <strong>{{ p.username }}</strong>
+                <span class="metric">{{ metric(p) }}</span>
+              </a>
+            }
+          </div>
+        }
 
-      @if (rest().length) {
-        <div class="list">
-          @for (s of rest(); track s.stat.playerId) {
-            <a class="list-row clickable" [routerLink]="['/players', s.stat.playerId]" [class.me]="s.stat.playerId === auth.user()?.playerId">
-              <span class="rank">{{ s.place }}</span>
-              <app-avatar [name]="s.stat.username" [size]="28" />
-              <span class="name">{{ s.stat.username }}</span>
-              <div class="bar"><div class="winrate-bar"><div [style.width.%]="s.stat.winRate"></div></div></div>
-              <span class="muted cell">{{ s.stat.totalWins }} W, {{ s.stat.totalLosses }} L</span>
-              <span class="muted cell">{{ s.stat.distinctGamesPlayed }} games</span>
-              <strong class="metric">{{ metric(s.stat) }}</strong>
-            </a>
-          }
-        </div>
-      } @else if (!podium().length || search()) {
-        <div class="empty"><p>No players match.</p></div>
+        @if (rest().length) {
+          <div class="list">
+            @for (s of rest(); track s.playerId) {
+              <a class="list-row clickable" [routerLink]="['/players', s.playerId]" [class.me]="s.playerId === auth.user()?.playerId">
+                <span class="rank">{{ s.place }}</span>
+                <app-avatar [name]="s.username" [size]="28" />
+                <span class="name">{{ s.username }}</span>
+                <div class="bar"><div class="winrate-bar"><div [style.width.%]="s.winRate"></div></div></div>
+                <span class="muted cell">{{ s.totalWins }} W, {{ s.totalLosses }} L</span>
+                <span class="muted cell">{{ s.distinctGamesPlayed }} games</span>
+                <strong class="metric">{{ metric(s) }}</strong>
+              </a>
+            }
+          </div>
+        } @else if (!r.items.length) {
+          <div class="empty"><p>No players match.</p></div>
+        }
+        <app-pager [total]="r.totalCount" [pageSize]="pageSize" [(page)]="page" />
       }
     </div>
   `,
@@ -88,43 +95,28 @@ type SortKey = 'winRate' | 'wins' | 'games';
     @media (max-width: 700px) { .cell, .bar { display: none; } .name { flex: 1; } .podium { grid-template-columns: 1fr; } }
   `,
 })
-export class StatsPage implements OnInit {
+export class StatsPage {
   protected auth = inject(AuthService);
   private api = inject(StatsApi);
   private snackBar = inject(MatSnackBar);
 
-  stats = signal<PlayerOverallStats[]>([]);
+  protected pageSize = PAGE_SIZE;
+
   search = signal('');
+  private term = debounced(this.search);
   sort = signal<SortKey>('winRate');
   minGames = signal(0);
+  page = linkedSignal({ source: () => [this.term(), this.sort(), this.minGames()], computation: () => 1 });
 
-  private ranked = computed(() => {
-    const key = this.sort();
-    const value = (s: PlayerOverallStats) => (key === 'wins' ? s.totalWins : key === 'games' ? s.totalGames : s.winRate);
-    const sorted = this.stats()
-      .filter((s) => s.totalGames >= this.minGames())
-      .sort((a, b) => value(b) - value(a) || b.totalGames - a.totalGames);
+  board = loader(
+    () => ({ search: this.term().trim(), sort: this.sort(), minGames: this.minGames(), page: this.page(), pageSize: PAGE_SIZE }),
+    (q) => this.api.leaderboard(q),
+  );
 
-    let place = 0;
-    return sorted.map((stat, i) => {
-      if (i === 0 || value(stat) !== value(sorted[i - 1])) place = i + 1;
-      return { stat, place };
-    });
-  });
-
-  podium = computed(() => this.ranked().slice(0, 3));
-  rest = computed(() => {
-    const q = this.search().toLowerCase().trim();
-    return q ? this.ranked().filter((r) => r.stat.username.toLowerCase().includes(q)) : this.ranked().slice(3);
-  });
-
-  ngOnInit() {
-    this.load();
-  }
-
-  load() {
-    this.api.players().subscribe((s) => this.stats.set(s));
-  }
+  // The first three places of an unfiltered first page are shown as a podium.
+  private showPodium = computed(() => this.page() === 1 && !this.term().trim());
+  podium = computed(() => (this.showPodium() ? (this.board.value()?.items ?? []).slice(0, 3) : []));
+  rest = computed(() => (this.board.value()?.items ?? []).slice(this.podium().length));
 
   metric(s: PlayerOverallStats) {
     switch (this.sort()) {
@@ -138,8 +130,8 @@ export class StatsPage implements OnInit {
   }
 
   recalculate() {
-    this.api.recalculateAll().subscribe((s) => {
-      this.stats.set(s);
+    this.api.recalculateAll().subscribe(() => {
+      this.board.reload();
       this.snackBar.open('All stats recalculated', 'Close', { duration: 3000 });
     });
   }

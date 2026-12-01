@@ -10,7 +10,7 @@ namespace SRBD_Proj_Baranov.Controllers;
 public class StatsController(StatsRepository stats) : ControllerBase
 {
     [HttpGet("players")]
-    public Task<IEnumerable<PlayerOverallStats>> Players() => stats.GetPlayerStatsAsync();
+    public Task<PagedResult<PlayerOverallStats>> Players([FromQuery] LeaderboardQuery query) => stats.GetLeaderboardAsync(query);
 
     [Authorize(Roles = "Admin")]
     [HttpPost("recalculate-all")]

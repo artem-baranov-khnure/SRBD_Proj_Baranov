@@ -6,17 +6,35 @@ namespace SRBD_Proj_Baranov.Repositories;
 
 public class GamesRepository(SqlConnectionFactory db)
 {
-    public async Task<IEnumerable<GameWithStats>> GetAllAsync()
+    private static readonly Dictionary<string, string> Sorts = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["name"] = "g.Name",
+        ["popular"] = "g.SessionCount DESC, g.Name",
+        ["recent"] = "g.LastPlayedAt DESC, g.Name",
+    };
+
+    public async Task<PagedResult<GameWithStats>> GetPageAsync(GameQuery q)
     {
         await using var conn = db.Create();
-        return await conn.QueryAsync<GameWithStats>(
+        return await conn.QueryPageAsync<GameWithStats>(
             """
-            SELECT g.*, COUNT(gs.SessionId) AS SessionCount, MAX(gs.PlayedAt) AS LastPlayedAt
-            FROM dbo.Games g
-            LEFT JOIN dbo.GameSessions gs ON gs.GameId = g.GameId
-            GROUP BY g.GameId, g.Name, g.MinPlayers, g.MaxPlayers, g.Description
-            ORDER BY g.Name
-            """);
+            FROM (
+                SELECT g.GameId, g.Name, g.MinPlayers, g.MaxPlayers, g.Description,
+                       COUNT(gs.SessionId) AS SessionCount, MAX(gs.PlayedAt) AS LastPlayedAt
+                FROM dbo.Games g
+                LEFT JOIN dbo.GameSessions gs ON gs.GameId = g.GameId
+                GROUP BY g.GameId, g.Name, g.MinPlayers, g.MaxPlayers, g.Description
+            ) g
+            WHERE (@Search IS NULL OR g.Name LIKE '%' + @Search + '%' OR g.Description LIKE '%' + @Search + '%')
+              AND (@Players IS NULL OR (g.MaxPlayers >= @Players AND (@Players >= 6 OR g.MinPlayers <= @Players)))
+            """,
+            Sorts.Pick(q.Sort, "name"), q, new { Search = PageQuery.Term(q.Search), q.Players });
+    }
+
+    public async Task<IEnumerable<Game>> GetLookupAsync()
+    {
+        await using var conn = db.Create();
+        return await conn.QueryAsync<Game>("SELECT * FROM dbo.Games ORDER BY Name");
     }
 
     public async Task<Game?> GetByIdAsync(int id)

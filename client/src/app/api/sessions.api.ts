@@ -6,19 +6,24 @@ import {
   EveryNthScore,
   GameWinrate,
   Invitation,
+  PagedResult,
   ParticipationStatus,
   SessionDetails,
   SessionStatus,
   SessionSummary,
   SessionWinrate,
 } from './models';
+import { PageParams, toParams } from './params';
 
-export interface SessionQuery {
+export type SessionSort = 'newest' | 'oldest' | 'upcoming' | 'status' | 'game' | 'players';
+
+export interface SessionQuery extends PageParams {
   gameId?: number | null;
-  status?: SessionStatus | null;
+  status?: SessionStatus | 'Open' | null;
   playerId?: number | null;
   mine?: boolean;
   search?: string | null;
+  sort?: SessionSort;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -26,12 +31,8 @@ export class SessionsApi {
   private http = inject(HttpClient);
   private url = `${API_URL}/sessions`;
 
-  getAll(query: SessionQuery = {}) {
-    let params = new HttpParams();
-    for (const [key, value] of Object.entries(query)) {
-      if (value !== null && value !== undefined && value !== '' && value !== false) params = params.set(key, value);
-    }
-    return this.http.get<SessionSummary[]>(this.url, { params });
+  getPage(query: SessionQuery = {}) {
+    return this.http.get<PagedResult<SessionSummary>>(this.url, { params: toParams(query) });
   }
 
   get(id: number) {

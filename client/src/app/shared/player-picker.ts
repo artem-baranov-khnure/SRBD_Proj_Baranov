@@ -1,4 +1,4 @@
-import { Component, computed, input, model, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, input, model, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatAutocompleteModule, MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
 import { MatChipsModule } from '@angular/material/chips';
@@ -6,7 +6,9 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { Player } from '../api/models';
+import { PlayersApi } from '../api/players.api';
 import { Avatar } from './avatar';
+import { debounced, loader } from './loader';
 
 @Component({
   selector: 'app-player-picker',
@@ -22,12 +24,12 @@ import { Avatar } from './avatar';
             <button matChipRemove [attr.aria-label]="'Remove ' + p.username"><mat-icon>cancel</mat-icon></button>
           </mat-chip-row>
         }
-        <input placeholder="Type a name…" [ngModel]="query()" (ngModelChange)="query.set($event)"
+        <input #search placeholder="Type a name…" [ngModel]="query()" (ngModelChange)="query.set($event)"
                [matChipInputFor]="grid" [matAutocomplete]="auto" [disabled]="full()" />
       </mat-chip-grid>
       <mat-autocomplete #auto (optionSelected)="add($event)">
-        @for (p of options(); track p.playerId) {
-          <mat-option [value]="p.playerId">
+        @for (p of options.value()?.items; track p.playerId) {
+          <mat-option [value]="p">
             <span class="option-row"><app-avatar [name]="p.username" [size]="24" /> {{ p.username }}</span>
           </mat-option>
         }
@@ -40,32 +42,37 @@ import { Avatar } from './avatar';
   styles: `.option-row { display: inline-flex; align-items: center; gap: 8px; }`,
 })
 export class PlayerPicker {
-  players = input<Player[]>([]);
+  private api = inject(PlayersApi);
+
   exclude = input<number[]>([]);
   label = input('Invite players');
   max = input<number | null>(null);
   selected = model<number[]>([]);
 
   query = signal('');
+  private searchInput = viewChild.required<ElementRef<HTMLInputElement>>('search');
+  private term = debounced(computed(() => String(this.query() ?? '').trim()), 200);
+  private picked = signal(new Map<number, Player>());
 
-  selectedPlayers = computed(() => {
-    const byId = new Map(this.players().map((p) => [p.playerId, p]));
-    return this.selected().map((id) => byId.get(id)).filter((p): p is Player => !!p);
-  });
+  options = loader(
+    () => ({ search: this.term(), exclude: [...this.selected(), ...this.exclude()], pageSize: 10 }),
+    (q) => this.api.getPage(q),
+  );
+
+  selectedPlayers = computed(() =>
+    this.selected()
+      .map((id) => this.picked().get(id))
+      .filter((p): p is Player => !!p),
+  );
 
   full = computed(() => this.max() !== null && this.selected().length >= this.max()!);
 
-  options = computed(() => {
-    const q = this.query().toString().toLowerCase().trim();
-    const taken = new Set([...this.selected(), ...this.exclude()]);
-    return this.players()
-      .filter((p) => !taken.has(p.playerId) && p.username.toLowerCase().includes(q))
-      .slice(0, 20);
-  });
-
   add(event: MatAutocompleteSelectedEvent) {
-    this.selected.update((ids) => [...ids, event.option.value as number]);
+    const player = event.option.value as Player;
+    this.picked.update((m) => new Map(m).set(player.playerId, player));
+    this.selected.update((ids) => [...ids, player.playerId]);
     this.query.set('');
+    this.searchInput().nativeElement.value = '';
     event.option.deselect();
   }
 

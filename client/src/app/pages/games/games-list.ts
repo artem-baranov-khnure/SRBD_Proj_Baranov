@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, inject, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -11,14 +11,16 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatSelectModule } from '@angular/material/select';
 import { Router } from '@angular/router';
 import { filter, switchMap } from 'rxjs';
-import { GamesApi } from '../../api/games.api';
+import { GameQuery, GamesApi } from '../../api/games.api';
 import { GameRequest, GameWithStats } from '../../api/models';
 import { AuthService } from '../../core/auth.service';
 import { confirm } from '../../shared/confirm-dialog';
+import { debounced, loader } from '../../shared/loader';
+import { Pager } from '../../shared/pager';
 import { injectNewSession } from '../sessions/new-session';
 import { GameDialog } from './game-dialog';
 
-type SortKey = 'name' | 'popular' | 'recent';
+const PAGE_SIZE = 12;
 
 @Component({
   selector: 'app-games-list',
@@ -32,6 +34,7 @@ type SortKey = 'name' | 'popular' | 'recent';
     MatSelectModule,
     MatIconModule,
     MatMenuModule,
+    Pager,
   ],
   template: `
     <div class="page">
@@ -65,34 +68,37 @@ type SortKey = 'name' | 'popular' | 'recent';
         </mat-button-toggle-group>
       </div>
 
-      @if (visible().length) {
-        <div class="grid">
-          @for (g of visible(); track g.gameId) {
-            <div class="tile clickable game" (click)="open(g)">
-              <div class="row">
-                <h3 class="tile-title">{{ g.name }}</h3>
-                <span class="spacer"></span>
-                @if (auth.isAdmin()) {
-                  <button mat-icon-button [matMenuTriggerFor]="menu" (click)="$event.stopPropagation()" aria-label="Game actions">
-                    <mat-icon>more_horiz</mat-icon>
-                  </button>
-                  <mat-menu #menu="matMenu">
-                    <button mat-menu-item (click)="edit(g)">Edit</button>
-                    <button mat-menu-item (click)="remove(g)">Delete</button>
-                  </mat-menu>
-                }
+      @if (games.value(); as r) {
+        @if (r.items.length) {
+          <div class="grid">
+            @for (g of r.items; track g.gameId) {
+              <div class="tile clickable game" (click)="open(g)">
+                <div class="row">
+                  <h3 class="tile-title">{{ g.name }}</h3>
+                  <span class="spacer"></span>
+                  @if (auth.isAdmin()) {
+                    <button mat-icon-button [matMenuTriggerFor]="menu" (click)="$event.stopPropagation()" aria-label="Game actions">
+                      <mat-icon>more_horiz</mat-icon>
+                    </button>
+                    <mat-menu #menu="matMenu">
+                      <button mat-menu-item (click)="edit(g)">Edit</button>
+                      <button mat-menu-item (click)="remove(g)">Delete</button>
+                    </mat-menu>
+                  }
+                </div>
+                <p class="muted desc">{{ g.description || 'No description' }}</p>
+                <div class="row foot">
+                  <span class="muted small">{{ g.minPlayers }}–{{ g.maxPlayers }} players, {{ g.sessionCount }} sessions{{ g.lastPlayedAt ? ', last ' + (g.lastPlayedAt | date: 'MMM d') : '' }}</span>
+                  <span class="spacer"></span>
+                  <button mat-button (click)="newSession(g.gameId); $event.stopPropagation()">Play</button>
+                </div>
               </div>
-              <p class="muted desc">{{ g.description || 'No description' }}</p>
-              <div class="row foot">
-                <span class="muted small">{{ g.minPlayers }}–{{ g.maxPlayers }} players, {{ g.sessionCount }} sessions{{ g.lastPlayedAt ? ', last ' + (g.lastPlayedAt | date: 'MMM d') : '' }}</span>
-                <span class="spacer"></span>
-                <button mat-button (click)="newSession(g.gameId); $event.stopPropagation()">Play</button>
-              </div>
-            </div>
-          }
-        </div>
-      } @else {
-        <div class="empty"><p>No games match.</p></div>
+            }
+          </div>
+          <app-pager [total]="r.totalCount" [pageSize]="pageSize" [(page)]="page" />
+        } @else {
+          <div class="empty"><p>No games match.</p></div>
+        }
       }
     </div>
   `,
@@ -103,42 +109,28 @@ type SortKey = 'name' | 'popular' | 'recent';
     .foot { margin-right: -8px; }
   `,
 })
-export class GamesListPage implements OnInit {
+export class GamesListPage {
   protected auth = inject(AuthService);
   private api = inject(GamesApi);
   private dialog = inject(MatDialog);
   private router = inject(Router);
   protected newSession = injectNewSession();
 
-  games = signal<GameWithStats[]>([]);
+  protected pageSize = PAGE_SIZE;
+
   search = signal('');
-  sort = signal<SortKey>('name');
+  private term = debounced(this.search);
+  sort = signal<NonNullable<GameQuery['sort']>>('name');
   playerCount = signal<number | null>(null);
+  page = linkedSignal({ source: () => [this.term(), this.sort(), this.playerCount()], computation: () => 1 });
 
-  visible = computed(() => {
-    const q = this.search().toLowerCase().trim();
-    const n = this.playerCount();
-    const list = this.games().filter(
-      (g) =>
-        (!q || g.name.toLowerCase().includes(q) || (g.description ?? '').toLowerCase().includes(q)) &&
-        (n === null || (n === 6 ? g.maxPlayers >= 6 : g.minPlayers <= n && g.maxPlayers >= n)),
-    );
-    switch (this.sort()) {
-      case 'popular':
-        return list.sort((a, b) => b.sessionCount - a.sessionCount || a.name.localeCompare(b.name));
-      case 'recent':
-        return list.sort((a, b) => (b.lastPlayedAt ?? '').localeCompare(a.lastPlayedAt ?? ''));
-      default:
-        return list.sort((a, b) => a.name.localeCompare(b.name));
-    }
-  });
-
-  ngOnInit() {
-    this.load();
-  }
+  games = loader(
+    () => ({ search: this.term().trim(), sort: this.sort(), players: this.playerCount(), page: this.page(), pageSize: PAGE_SIZE }),
+    (q) => this.api.getPage(q),
+  );
 
   load() {
-    this.api.getAll().subscribe((g) => this.games.set(g));
+    this.games.reload();
   }
 
   open(g: GameWithStats) {

@@ -1,5 +1,4 @@
-import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { Component, inject, input, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -7,16 +6,15 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { debounceTime, switchMap } from 'rxjs';
 import { GamesApi } from '../../api/games.api';
-import { Game, SessionStatus, SessionSummary } from '../../api/models';
-import { SessionsApi } from '../../api/sessions.api';
+import { Game, SessionStatus } from '../../api/models';
+import { SessionSort, SessionsApi } from '../../api/sessions.api';
+import { debounced, loader } from '../../shared/loader';
+import { Pager } from '../../shared/pager';
 import { SessionCard } from '../../shared/session-card';
 import { injectNewSession } from './new-session';
 
-type SortKey = 'newest' | 'oldest' | 'upcoming' | 'status' | 'game' | 'players';
-
-const statusOrder: Record<SessionStatus, number> = { Planned: 0, InProgress: 1, Finished: 2 };
+const PAGE_SIZE = 12;
 
 @Component({
   selector: 'app-sessions-list',
@@ -29,6 +27,7 @@ const statusOrder: Record<SessionStatus, number> = { Planned: 0, InProgress: 1, 
     MatSelectModule,
     MatIconModule,
     SessionCard,
+    Pager,
   ],
   template: `
     <div class="page">
@@ -76,74 +75,57 @@ const statusOrder: Record<SessionStatus, number> = { Planned: 0, InProgress: 1, 
           <mat-button-toggle value="Finished">Finished</mat-button-toggle>
         </mat-button-toggle-group>
         <span class="spacer"></span>
-        <span class="muted small">{{ sorted().length }} sessions</span>
+        @if (sessions.value(); as r) { <span class="muted small">{{ r.totalCount }} sessions</span> }
       </div>
 
-      @if (sorted().length) {
-        <div class="grid">
-          @for (s of sorted(); track s.sessionId) { <app-session-card [session]="s" /> }
-        </div>
-      } @else {
-        <div class="empty"><p>No sessions match these filters.</p></div>
+      @if (sessions.value(); as r) {
+        @if (r.items.length) {
+          <div class="grid">
+            @for (s of r.items; track s.sessionId) { <app-session-card [session]="s" /> }
+          </div>
+          <app-pager [total]="r.totalCount" [pageSize]="pageSize" [(page)]="page" />
+        } @else {
+          <div class="empty"><p>No sessions match these filters.</p></div>
+        }
       }
     </div>
   `,
 })
-export class SessionsListPage implements OnInit {
+export class SessionsListPage {
   gameId = input<string>();
 
   private api = inject(SessionsApi);
   private gamesApi = inject(GamesApi);
   protected newSession = injectNewSession();
+  protected pageSize = PAGE_SIZE;
 
   games = signal<Game[]>([]);
   search = signal('');
-  gameFilter = signal<number | null>(null);
+  private term = debounced(this.search);
+  gameFilter = linkedSignal<number | null>(() => (this.gameId() ? +this.gameId()! : null));
   status = signal<SessionStatus | null>(null);
   mine = signal(false);
-  sort = signal<SortKey>('newest');
-
-  private query = computed(() => ({
-    search: this.search().trim(),
-    gameId: this.gameFilter(),
-    status: this.status(),
-    mine: this.mine(),
-  }));
-
-  private sessions = toSignal(
-    toObservable(this.query).pipe(
-      debounceTime(250),
-      switchMap((q) => this.api.getAll(q)),
-    ),
-    { initialValue: [] as SessionSummary[] },
-  );
-
-  sorted = computed(() => {
-    const list = [...this.sessions()];
-    switch (this.sort()) {
-      case 'oldest':
-        return list.sort((a, b) => a.playedAt.localeCompare(b.playedAt));
-      case 'upcoming':
-        return list.sort(
-          (a, b) =>
-            Number(b.status === 'Planned') - Number(a.status === 'Planned') ||
-            (a.status === 'Planned' ? a.playedAt.localeCompare(b.playedAt) : b.playedAt.localeCompare(a.playedAt)),
-        );
-      case 'status':
-        return list.sort(
-          (a, b) => statusOrder[a.status] - statusOrder[b.status] || b.playedAt.localeCompare(a.playedAt),
-        );
-      case 'game':
-        return list.sort((a, b) => a.gameName.localeCompare(b.gameName) || b.playedAt.localeCompare(a.playedAt));
-      case 'players':
-        return list.sort((a, b) => b.participantCount - a.participantCount);
-      default:
-        return list.sort((a, b) => b.playedAt.localeCompare(a.playedAt));
-    }
+  sort = signal<SessionSort>('newest');
+  page = linkedSignal({
+    source: () => [this.term(), this.gameFilter(), this.status(), this.mine(), this.sort()],
+    computation: () => 1,
   });
 
-  ngOnInit() {
-    if (this.gameId()) this.gameFilter.set(+this.gameId()!);
-    this.gamesApi.getAll().subscribe((g) => this.games.set(g));
+  sessions = loader(
+    () => ({
+      search: this.term().trim(),
+      gameId: this.gameFilter(),
+      status: this.status(),
+      mine: this.mine(),
+      sort: this.sort(),
+      page: this.page(),
+      pageSize: PAGE_SIZE,
+    }),
+    (q) => this.api.getPage(q),
+  );
+
+  constructor() {
+    this.gamesApi.lookup().subscribe((g) => this.games.set(g));
   }
 }
+

@@ -1,12 +1,12 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { Router, RouterLink } from '@angular/router';
-import { Game, Player, SessionSummary } from '../../api/models';
 import { PlayersApi } from '../../api/players.api';
 import { SessionsApi } from '../../api/sessions.api';
 import { AuthService } from '../../core/auth.service';
 import { InvitationsStore } from '../../core/invitations.store';
+import { loader } from '../../shared/loader';
 import { SessionCard } from '../../shared/session-card';
 import { injectNewSession } from '../sessions/new-session';
 
@@ -20,14 +20,14 @@ import { injectNewSession } from '../sessions/new-session';
         <button mat-flat-button (click)="newSession()">New session</button>
       </div>
 
-      @if (me(); as p) {
+      @if (me.value(); as p) {
         <div class="stat-tiles">
           <div class="stat"><div class="value">{{ p.totalGames }}</div><div class="label">Games played</div></div>
           <div class="stat"><div class="value">{{ p.totalWins }}</div><div class="label">Wins</div></div>
           <div class="stat"><div class="value">{{ p.winRate | number: '1.0-1' }}%</div><div class="label">Win rate</div></div>
           <div class="stat">
             <div class="value">
-              @if (favorite(); as g) { <a [routerLink]="['/games', g.gameId]">{{ g.name }}</a> } @else { – }
+              @if (favorite.value(); as g) { <a [routerLink]="['/games', g.gameId]">{{ g.name }}</a> } @else { – }
             </div>
             <div class="label">Most wins in</div>
           </div>
@@ -51,26 +51,31 @@ import { injectNewSession } from '../sessions/new-session';
         </div>
       }
 
-      <h2 class="section-title">Open sessions <span class="count">{{ open().length }}</span></h2>
-      @if (open().length) {
-        <div class="grid">
-          @for (s of open(); track s.sessionId) { <app-session-card [session]="s" /> }
-        </div>
-      } @else {
-        <div class="empty">
-          <p>You have no open sessions.</p>
-          <button mat-stroked-button (click)="newSession()">Start a session</button>
-        </div>
+      <h2 class="section-title">Open sessions
+        @if (open.value(); as r) { <span class="count">{{ r.totalCount }}</span> }
+        <span class="spacer"></span><a class="small" routerLink="/sessions">All sessions</a></h2>
+      @if (open.value(); as r) {
+        @if (r.items.length) {
+          <div class="grid">
+            @for (s of r.items; track s.sessionId) { <app-session-card [session]="s" /> }
+          </div>
+        } @else {
+          <div class="empty">
+            <p>You have no open sessions.</p>
+            <button mat-stroked-button (click)="newSession()">Start a session</button>
+          </div>
+        }
       }
 
-      <h2 class="section-title">Recent results
-        <span class="spacer"></span><a class="small" routerLink="/sessions">All sessions</a></h2>
-      @if (recent().length) {
-        <div class="grid">
-          @for (s of recent(); track s.sessionId) { <app-session-card [session]="s" /> }
-        </div>
-      } @else {
-        <p class="muted">No finished games yet.</p>
+      <h2 class="section-title">Recent results</h2>
+      @if (recent.value(); as r) {
+        @if (r.items.length) {
+          <div class="grid">
+            @for (s of r.items; track s.sessionId) { <app-session-card [session]="s" /> }
+          </div>
+        } @else {
+          <p class="muted">No finished games yet.</p>
+        }
       }
     </div>
   `,
@@ -79,7 +84,7 @@ import { injectNewSession } from '../sessions/new-session';
     .grow { flex: 1; min-width: 200px; }
   `,
 })
-export class HomePage implements OnInit {
+export class HomePage {
   protected auth = inject(AuthService);
   protected invitations = inject(InvitationsStore);
   private sessionsApi = inject(SessionsApi);
@@ -87,23 +92,18 @@ export class HomePage implements OnInit {
   private router = inject(Router);
   protected newSession = injectNewSession();
 
-  me = signal<Player | null>(null);
-  favorite = signal<Game | null>(null);
-  mine = signal<SessionSummary[]>([]);
+  private playerId = () => this.auth.user()!.playerId;
 
-  open = computed(() =>
-    this.mine()
-      .filter((s) => s.status !== 'Finished')
-      .sort((a, b) => a.playedAt.localeCompare(b.playedAt)),
+  me = loader(this.playerId, (id) => this.playersApi.get(id));
+  favorite = loader(this.playerId, (id) => this.playersApi.mostWonGame(id));
+  open = loader(
+    () => ({ mine: true, status: 'Open' as const, sort: 'oldest' as const, pageSize: 12 }),
+    (q) => this.sessionsApi.getPage(q),
   );
-  recent = computed(() => this.mine().filter((s) => s.status === 'Finished').slice(0, 6));
-
-  ngOnInit() {
-    const id = this.auth.user()!.playerId;
-    this.playersApi.get(id).subscribe((p) => this.me.set(p));
-    this.playersApi.mostWonGame(id).subscribe((g) => this.favorite.set(g));
-    this.sessionsApi.getAll({ mine: true }).subscribe((s) => this.mine.set(s));
-  }
+  recent = loader(
+    () => ({ mine: true, status: 'Finished' as const, sort: 'newest' as const, pageSize: 6 }),
+    (q) => this.sessionsApi.getPage(q),
+  );
 
   respond(sessionId: number, accept: boolean) {
     this.invitations.respond(sessionId, accept).subscribe(() => {

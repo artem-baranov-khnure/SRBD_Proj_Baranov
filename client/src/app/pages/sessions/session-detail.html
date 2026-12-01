@@ -62,10 +62,9 @@
 
     <div class="list scoreboard">
       @for (p of active(); track p.playerId) {
-        @let place = places().get(p.playerId) ?? 0;
         @let wr = winrateFor().get(p.playerId);
         <div class="list-row player-row" [class.winner]="p.isWinner" [class.me]="isMe(p)">
-          <div class="place">{{ p.score !== null ? place : '–' }}</div>
+          <div class="place">{{ p.score !== null ? p.place : '–' }}</div>
           <app-avatar [name]="p.username" [size]="36" />
           <div class="who">
             <div class="row wrap">

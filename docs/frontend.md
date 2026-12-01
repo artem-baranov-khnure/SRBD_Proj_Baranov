@@ -19,6 +19,7 @@ API base URL: `src/app/api/api.config.ts`. Dev logins: `admin`/`admin123`, `arte
 | `app.routes.ts` | Lazy routes; all except `/login` behind `authGuard`, `/users` behind `adminGuard` |
 | `app.config.ts` | Router (component input binding), HttpClient + interceptors |
 | `api/models.ts` | Interfaces matching API JSON; `ParticipationStatus`, `isActive()` |
+| `api/params.ts` | `PageParams`, `toParams()` (query object → `HttpParams`, arrays as repeated keys) |
 | `api/*.api.ts` | One injectable per backend area (`PlayersApi`, `GamesApi`, `SessionsApi` incl. invitations, `StatsApi`, `UsersApi`) |
 | `core/auth.service.ts` | Login/register/logout; JWT + user (with `playerId`, `username`) in signals and `localStorage` (`bgt_auth`) |
 | `core/invitations.store.ts` | Pending invitations signal (refreshed on login and every navigation), `respond()` |
@@ -26,7 +27,9 @@ API base URL: `src/app/api/api.config.ts`. Dev logins: `admin`/`admin123`, `arte
 | `core/guards.ts` | `authGuard`, `adminGuard` |
 | `shared/avatar.ts` | `app-avatar` (initials, colour from name), `app-avatar-stack` |
 | `shared/chips.ts` | `app-session-status` (Planned = hollow dot, In progress, Finished), `app-role-chip` (dot + text status label) |
-| `shared/player-picker.ts` | Autocomplete + chips multi-select of players (`[(selected)]`, `exclude`, `max`) |
+| `shared/player-picker.ts` | Autocomplete + chips multi-select of players, searched on the server (`[(selected)]`, `exclude`, `max`) |
+| `shared/loader.ts` | `loader(params, fetch)` → `{ value, loading, reload }`: refetches when params change, cancels the previous request, keeps the last value while loading; `debounced(signal)` |
+| `shared/pager.ts` | `app-pager` (`mat-paginator`, hidden when everything fits on one page; `[(page)]`) |
 | `shared/session-card.ts` | Session summary card used on Home, Sessions and Game pages |
 | `shared/confirm-dialog.ts` | Confirm dialog + `confirm()` helper |
 | `pages/sessions/new-session.ts` | `injectNewSession()` → opens the create dialog and navigates to the new session |
@@ -35,6 +38,8 @@ API base URL: `src/app/api/api.config.ts`. Dev logins: `admin`/`admin123`, `arte
 Because `errorInterceptor` swallows errors, page code only handles success; use `finalize`/`complete` for cleanup that must run on failure too.
 
 ## Pages
+Every list below is searched, filtered, sorted and paged by the API (`app-pager` under the list).
+
 | Route | Page |
 |---|---|
 | `/login` | Log in / create account |
@@ -52,7 +57,7 @@ UI permissions mirror the API (`session.canEdit`, `auth.isAdmin()`); the API/DB 
 
 ## Conventions
 - Standalone components, mostly inline templates (session detail uses `.html` + `.scss`).
-- State in `signal`s / `computed`; filtering and sorting are `computed` over loaded data (sessions search is server-side and debounced).
+- State in `signal`s / `computed`. **Searching, filtering, sorting and paging are done by the API**; pages only hold the filter signals and pass them to a `loader`. Search inputs are `debounced`; the page signal is a `linkedSignal` that resets to 1 when a filter changes.
 - Two-way bind form controls to signals with `[ngModel]="x()" (ngModelChange)="x.set($event)"`.
 - Route params arrive as `input()` (`id`, `gameId` query param).
 - Form fields default to `outline` with dynamic subscript (`MAT_FORM_FIELD_DEFAULT_OPTIONS`); use `class="compact"` (40px) in toolbars and a placeholder instead of a label for search inputs.

@@ -7,14 +7,24 @@ namespace SRBD_Proj_Baranov.Repositories;
 
 public class SessionsRepository(SqlConnectionFactory db)
 {
-    public async Task<IEnumerable<SessionSummary>> GetAllAsync(SessionFilter filter)
+    private static readonly Dictionary<string, string> Sorts = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["newest"] = "s.PlayedAt DESC, s.SessionId DESC",
+        ["oldest"] = "s.PlayedAt, s.SessionId",
+        ["upcoming"] = "CASE WHEN s.Status = 'Planned' THEN 0 ELSE 1 END, CASE WHEN s.Status = 'Planned' THEN s.PlayedAt END, s.PlayedAt DESC, s.SessionId DESC",
+        ["status"] = "CASE s.Status WHEN 'Planned' THEN 0 WHEN 'InProgress' THEN 1 ELSE 2 END, s.PlayedAt DESC, s.SessionId DESC",
+        ["game"] = "s.GameName, s.PlayedAt DESC, s.SessionId DESC",
+        ["players"] = "s.ParticipantCount DESC, s.PlayedAt DESC, s.SessionId DESC",
+    };
+
+    public async Task<PagedResult<SessionSummary>> GetPageAsync(SessionQuery q, int? participantPlayerId)
     {
         await using var conn = db.Create();
-        return await conn.QueryAsync<SessionSummary>(
+        return await conn.QueryPageAsync<SessionSummary>(
             """
-            SELECT s.* FROM dbo.vw_SessionSummary s
+            FROM dbo.vw_SessionSummary s
             WHERE (@GameId IS NULL OR s.GameId = @GameId)
-              AND (@Status IS NULL OR s.Status = @Status)
+              AND (@Status IS NULL OR s.Status = @Status OR (@Status = 'Open' AND s.Status <> 'Finished'))
               AND (@ParticipantPlayerId IS NULL OR EXISTS (
                     SELECT 1 FROM dbo.SessionParticipants sp
                     WHERE sp.SessionId = s.SessionId AND sp.PlayerId = @ParticipantPlayerId AND sp.Status <> 'Declined'))
@@ -22,9 +32,10 @@ public class SessionsRepository(SqlConnectionFactory db)
                    OR s.GameName LIKE '%' + @Search + '%'
                    OR s.PlayerNames LIKE '%' + @Search + '%'
                    OR s.Notes LIKE '%' + @Search + '%')
-            ORDER BY s.PlayedAt DESC
             """,
-            filter with { Search = string.IsNullOrWhiteSpace(filter.Search) ? null : filter.Search.Trim() });
+            Sorts.Pick(q.Sort, "newest"), q,
+            new { q.GameId, Status = PageQuery.Term(q.Status), ParticipantPlayerId = participantPlayerId, Search = PageQuery.Term(q.Search) },
+            "s.*");
     }
 
     public async Task<SessionDetails?> GetByIdAsync(int id)
@@ -34,7 +45,10 @@ public class SessionsRepository(SqlConnectionFactory db)
             """
             SELECT * FROM dbo.vw_SessionSummary WHERE SessionId = @id;
             SELECT sp.PlayerId, u.Username, sp.Status, sp.InvitedByPlayerId, inv.Username AS InvitedByUsername,
-                   sp.Score, sp.IsWinner
+                   sp.Score, sp.IsWinner,
+                   CASE WHEN sp.Status IN ('Participant', 'Editor')
+                        THEN RANK() OVER (PARTITION BY CASE WHEN sp.Status IN ('Participant', 'Editor') THEN 1 ELSE 0 END
+                                          ORDER BY CASE WHEN sp.Score IS NULL THEN 1 ELSE 0 END, sp.Score DESC) END AS Place
             FROM dbo.SessionParticipants sp
             JOIN dbo.AppUsers u ON u.PlayerId = sp.PlayerId
             LEFT JOIN dbo.AppUsers inv ON inv.PlayerId = sp.InvitedByPlayerId

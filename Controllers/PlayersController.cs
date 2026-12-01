@@ -11,7 +11,7 @@ namespace SRBD_Proj_Baranov.Controllers;
 public class PlayersController(PlayersRepository players) : ControllerBase
 {
     [HttpGet]
-    public Task<IEnumerable<Player>> GetAll() => players.GetAllAsync();
+    public Task<PagedResult<Player>> GetAll([FromQuery] PlayerQuery query) => players.GetPageAsync(query);
 
     [HttpGet("{id:int}")]
     public async Task<ActionResult<Player>> Get(int id) =>
@@ -39,11 +39,19 @@ public class PlayersController(PlayersRepository players) : ControllerBase
     }
 
     [HttpGet("{id:int}/history")]
-    public async Task<ActionResult<IEnumerable<PlayerHistoryItem>>> History(int id)
+    public async Task<ActionResult<PagedResult<PlayerHistoryItem>>> History(int id, [FromQuery] HistoryQuery query)
     {
         if (await players.GetByIdAsync(id) is null)
             return NotFound();
-        return Ok(await players.GetHistoryAsync(id));
+        return Ok(await players.GetHistoryAsync(id, query));
+    }
+
+    [HttpGet("{id:int}/games")]
+    public async Task<ActionResult<IEnumerable<Game>>> PlayedGames(int id)
+    {
+        if (await players.GetByIdAsync(id) is null)
+            return NotFound();
+        return Ok(await players.GetPlayedGamesAsync(id));
     }
 
     [HttpGet("{id:int}/winrate")]

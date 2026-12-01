@@ -2,6 +2,13 @@ export type Role = 'Admin' | 'User';
 export type SessionStatus = 'Planned' | 'InProgress' | 'Finished';
 export type ParticipationStatus = 'Invited' | 'Declined' | 'Participant' | 'Editor';
 
+export interface PagedResult<T> {
+  items: T[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+}
+
 export const isActive = (s: ParticipationStatus | null | undefined) => s === 'Participant' || s === 'Editor';
 
 export interface User {
@@ -74,6 +81,7 @@ export interface Participant {
   invitedByUsername: string | null;
   score: number | null;
   isWinner: boolean;
+  place: number | null;
 }
 
 export interface SessionDetails extends SessionSummary {
@@ -163,6 +171,7 @@ export interface PlayerOverallStats {
   totalLosses: number;
   winRate: number;
   distinctGamesPlayed: number;
+  place: number;
 }
 
 export interface ProblemDetails {

@@ -11,7 +11,11 @@ namespace SRBD_Proj_Baranov.Controllers;
 public class UsersController(UsersRepository users) : ControllerBase
 {
     [HttpGet]
-    public async Task<IEnumerable<UserDto>> GetAll() => (await users.GetAllAsync()).Select(UserDto.From);
+    public async Task<PagedResult<UserDto>> GetAll([FromQuery] UserQuery query)
+    {
+        var page = await users.GetPageAsync(query);
+        return new PagedResult<UserDto>(page.Items.Select(UserDto.From).ToList(), page.TotalCount, page.Page, page.PageSize);
+    }
 
     [HttpPost]
     public async Task<ActionResult<UserDto>> Create(CreateUserRequest request)

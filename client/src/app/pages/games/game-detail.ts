@@ -1,11 +1,11 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, OnInit, inject, input, signal } from '@angular/core';
+import { Component, inject, input } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { GamesApi } from '../../api/games.api';
-import { Game, LeaderboardEntry, SessionSummary } from '../../api/models';
 import { SessionsApi } from '../../api/sessions.api';
 import { Avatar } from '../../shared/avatar';
+import { loader } from '../../shared/loader';
 import { SessionCard } from '../../shared/session-card';
 import { injectNewSession } from '../sessions/new-session';
 
@@ -13,7 +13,7 @@ import { injectNewSession } from '../sessions/new-session';
   selector: 'app-game-detail',
   imports: [RouterLink, DecimalPipe, MatButtonModule, Avatar, SessionCard],
   template: `
-    @if (game(); as g) {
+    @if (game.value(); as g) {
       <div class="page">
         <a class="back" routerLink="/games">Games</a>
         <div class="page-header">
@@ -23,14 +23,14 @@ import { injectNewSession } from '../sessions/new-session';
         @if (g.description) { <p class="muted desc">{{ g.description }}</p> }
         <div class="stat-tiles">
           <div class="stat"><div class="value">{{ g.minPlayers }}–{{ g.maxPlayers }}</div><div class="label">Players</div></div>
-          <div class="stat"><div class="value">{{ sessions().length }}</div><div class="label">Sessions</div></div>
-          <div class="stat"><div class="value">{{ leaderboard().length }}</div><div class="label">Ranked players</div></div>
+          <div class="stat"><div class="value">{{ sessions.value()?.totalCount ?? '–' }}</div><div class="label">Sessions</div></div>
+          <div class="stat"><div class="value">{{ leaderboard.value()?.length ?? '–' }}</div><div class="label">Ranked players</div></div>
         </div>
 
         <h2 class="section-title">Leaderboard</h2>
-        @if (leaderboard().length) {
+        @if (leaderboard.value()?.length) {
           <div class="list">
-            @for (e of leaderboard(); track e.playerId) {
+            @for (e of leaderboard.value(); track e.playerId) {
               <a class="list-row clickable" [routerLink]="['/players', e.playerId]">
                 <span class="rank" [class.first]="e.rank === 1">{{ e.rank }}</span>
                 <app-avatar [name]="e.username" [size]="28" />
@@ -41,7 +41,7 @@ import { injectNewSession } from '../sessions/new-session';
               </a>
             }
           </div>
-        } @else {
+        } @else if (leaderboard.value()) {
           <div class="empty"><p>No finished sessions yet.</p></div>
         }
 
@@ -50,7 +50,7 @@ import { injectNewSession } from '../sessions/new-session';
           <a class="small" routerLink="/sessions" [queryParams]="{ gameId: g.gameId }">See all</a>
         </h2>
         <div class="grid">
-          @for (s of sessions().slice(0, 6); track s.sessionId) { <app-session-card [session]="s" /> }
+          @for (s of sessions.value()?.items; track s.sessionId) { <app-session-card [session]="s" /> }
         </div>
       </div>
     }
@@ -66,21 +66,16 @@ import { injectNewSession } from '../sessions/new-session';
     @media (max-width: 600px) { .won, .bar-wrap { display: none; } .name { flex: 1; } }
   `,
 })
-export class GameDetailPage implements OnInit {
+export class GameDetailPage {
   id = input.required<string>();
 
   private api = inject(GamesApi);
   private sessionsApi = inject(SessionsApi);
   protected newSession = injectNewSession();
 
-  game = signal<Game | null>(null);
-  leaderboard = signal<LeaderboardEntry[]>([]);
-  sessions = signal<SessionSummary[]>([]);
+  private gameId = () => +this.id();
 
-  ngOnInit() {
-    const id = +this.id();
-    this.api.get(id).subscribe((g) => this.game.set(g));
-    this.api.leaderboard(id).subscribe((l) => this.leaderboard.set(l));
-    this.sessionsApi.getAll({ gameId: id }).subscribe((s) => this.sessions.set(s));
-  }
+  game = loader(this.gameId, (id) => this.api.get(id));
+  leaderboard = loader(this.gameId, (id) => this.api.leaderboard(id));
+  sessions = loader(this.gameId, (id) => this.sessionsApi.getPage({ gameId: id, pageSize: 6 }));
 }

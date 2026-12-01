@@ -1,5 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, inject, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -11,16 +11,18 @@ import { MatSelectModule } from '@angular/material/select';
 import { Router } from '@angular/router';
 import { filter, switchMap } from 'rxjs';
 import { Player } from '../../api/models';
-import { PlayersApi } from '../../api/players.api';
+import { PlayerQuery, PlayersApi } from '../../api/players.api';
 import { AuthService } from '../../core/auth.service';
 import { Avatar } from '../../shared/avatar';
 import { confirm } from '../../shared/confirm-dialog';
+import { debounced, loader } from '../../shared/loader';
+import { Pager } from '../../shared/pager';
 
-type SortKey = 'name' | 'winRate' | 'games' | 'wins';
+const PAGE_SIZE = 12;
 
 @Component({
   selector: 'app-players-list',
-  imports: [FormsModule, DecimalPipe, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatIconModule, MatMenuModule, Avatar],
+  imports: [FormsModule, DecimalPipe, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatIconModule, MatMenuModule, Avatar, Pager],
   template: `
     <div class="page">
       <div class="page-header"><h1>Players</h1></div>
@@ -40,36 +42,39 @@ type SortKey = 'name' | 'winRate' | 'games' | 'wins';
         </mat-form-field>
       </div>
 
-      @if (visible().length) {
-        <div class="grid">
-          @for (p of visible(); track p.playerId) {
-            <div class="tile clickable player" (click)="open(p)">
-              <div class="row">
-                <app-avatar [name]="p.username" [size]="36" />
-                <div>
-                  <h3 class="tile-title">{{ p.username }}</h3>
-                  @if (p.playerId === auth.user()?.playerId) { <span class="muted small">You</span> }
+      @if (players.value(); as r) {
+        @if (r.items.length) {
+          <div class="grid">
+            @for (p of r.items; track p.playerId) {
+              <div class="tile clickable player" (click)="open(p)">
+                <div class="row">
+                  <app-avatar [name]="p.username" [size]="36" />
+                  <div>
+                    <h3 class="tile-title">{{ p.username }}</h3>
+                    @if (p.playerId === auth.user()?.playerId) { <span class="muted small">You</span> }
+                  </div>
+                  <span class="spacer"></span>
+                  @if (auth.isAdmin() && p.playerId !== auth.user()?.playerId) {
+                    <button mat-icon-button [matMenuTriggerFor]="menu" (click)="$event.stopPropagation()" aria-label="Player actions">
+                      <mat-icon>more_horiz</mat-icon>
+                    </button>
+                    <mat-menu #menu="matMenu">
+                      <button mat-menu-item (click)="remove(p)">Delete player and account</button>
+                    </mat-menu>
+                  }
                 </div>
-                <span class="spacer"></span>
-                @if (auth.isAdmin() && p.playerId !== auth.user()?.playerId) {
-                  <button mat-icon-button [matMenuTriggerFor]="menu" (click)="$event.stopPropagation()" aria-label="Player actions">
-                    <mat-icon>more_horiz</mat-icon>
-                  </button>
-                  <mat-menu #menu="matMenu">
-                    <button mat-menu-item (click)="remove(p)">Delete player and account</button>
-                  </mat-menu>
-                }
+                <div class="numbers">
+                  <div><strong>{{ p.totalGames }}</strong><span class="muted">games</span></div>
+                  <div><strong>{{ p.totalWins }}</strong><span class="muted">wins</span></div>
+                  <div><strong>{{ p.winRate | number: '1.0-0' }}%</strong><span class="muted">win rate</span></div>
+                </div>
               </div>
-              <div class="numbers">
-                <div><strong>{{ p.totalGames }}</strong><span class="muted">games</span></div>
-                <div><strong>{{ p.totalWins }}</strong><span class="muted">wins</span></div>
-                <div><strong>{{ p.winRate | number: '1.0-0' }}%</strong><span class="muted">win rate</span></div>
-              </div>
-            </div>
-          }
-        </div>
-      } @else {
-        <div class="empty"><p>No players match.</p></div>
+            }
+          </div>
+          <app-pager [total]="r.totalCount" [pageSize]="pageSize" [(page)]="page" />
+        } @else {
+          <div class="empty"><p>No players match.</p></div>
+        }
       }
     </div>
   `,
@@ -82,37 +87,26 @@ type SortKey = 'name' | 'winRate' | 'games' | 'wins';
     .numbers .muted { font-size: 12px; }
   `,
 })
-export class PlayersListPage implements OnInit {
+export class PlayersListPage {
   protected auth = inject(AuthService);
   private api = inject(PlayersApi);
   private dialog = inject(MatDialog);
   private router = inject(Router);
 
-  players = signal<Player[]>([]);
+  protected pageSize = PAGE_SIZE;
+
   search = signal('');
-  sort = signal<SortKey>('name');
+  private term = debounced(this.search);
+  sort = signal<NonNullable<PlayerQuery['sort']>>('name');
+  page = linkedSignal({ source: () => [this.term(), this.sort()], computation: () => 1 });
 
-  visible = computed(() => {
-    const q = this.search().toLowerCase().trim();
-    const list = this.players().filter((p) => !q || p.username.toLowerCase().includes(q));
-    switch (this.sort()) {
-      case 'winRate':
-        return list.sort((a, b) => b.winRate - a.winRate || b.totalGames - a.totalGames);
-      case 'wins':
-        return list.sort((a, b) => b.totalWins - a.totalWins);
-      case 'games':
-        return list.sort((a, b) => b.totalGames - a.totalGames);
-      default:
-        return list.sort((a, b) => a.username.localeCompare(b.username));
-    }
-  });
-
-  ngOnInit() {
-    this.load();
-  }
+  players = loader(
+    () => ({ search: this.term().trim(), sort: this.sort(), page: this.page(), pageSize: PAGE_SIZE }),
+    (q) => this.api.getPage(q),
+  );
 
   load() {
-    this.api.getAll().subscribe((p) => this.players.set(p));
+    this.players.reload();
   }
 
   open(p: Player) {

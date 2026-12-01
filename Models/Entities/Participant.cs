@@ -9,4 +9,5 @@ public class Participant
     public string? InvitedByUsername { get; set; }
     public int? Score { get; set; }
     public bool IsWinner { get; set; }
+    public long? Place { get; set; }
 }

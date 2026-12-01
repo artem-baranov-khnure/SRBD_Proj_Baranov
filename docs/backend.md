@@ -14,14 +14,16 @@ Requires the schema deployed (`database/deploy_all.sql`). On startup `DataSeeder
 |---|---|
 | `Program.cs` | DI, JWT bearer, enums as strings in JSON, CORS (`Cors:Origins`), Swagger, seeding |
 | `Data/SqlConnectionFactory.cs` | Creates `SqlConnection` from `ConnectionStrings:Default` |
+| `Data/PagingExtensions.cs` | `QueryPageAsync` (count + `OFFSET/FETCH` page in one round trip) and `Pick` for whitelisted sort clauses |
 | `Data/DataSeeder.cs` | Seeds an empty DB through the repositories (`Seed:*` options in `SeedOptions`, rows as `SeedSession`) |
 | `Middleware/DbExceptionMiddleware.cs` | Converts exceptions to ProblemDetails (first in pipeline) |
 | `Auth/JwtOptions.cs`, `Auth/JwtTokenService.cs` | JWT config + token creation (claims: sub, NameIdentifier, Name, Role, `playerId`) |
 | `Auth/CurrentUser.cs` | `User.GetPlayerId()`, `IsAdmin()`, `GetSessionActor()` (admin → `null` actor = bypass editor check) |
 | `Models/Entities/*.cs` | Read models (property names = SQL column names) + `ParticipationStatus` enum |
 | `Models/Requests/*.cs` | Request records with DataAnnotations validation |
-| `Models/Responses/*.cs` | `AuthResponse`, `UserDto`, `WinRateResponse` |
-| `Repositories/*Repository.cs` | One per area (`SessionFilter` = sessions list query); SQL text, `CommandType.StoredProcedure` for procs, `SELECT dbo.fn_...` for functions |
+| `Models/Queries/*.cs` | List query parameters bound with `[FromQuery]` (`PageQuery` base: `page`, `pageSize`) |
+| `Models/Responses/*.cs` | `AuthResponse`, `UserDto`, `WinRateResponse`, `PagedResult<T>` |
+| `Repositories/*Repository.cs` | One per area; SQL text, `CommandType.StoredProcedure` for procs, `SELECT dbo.fn_...` for functions |
 | `Controllers/*Controller.cs` | Thin controllers |
 | `SRBD_Proj_Baranov.http` | Sample request for every endpoint |
 
@@ -29,6 +31,12 @@ Convention: **one type per file**, file named after the type. All model files us
 
 Package note: `Microsoft.Data.SqlClient` is pinned to 6.1.x — 7+/8.x have no net8.0 build.
 Dapper note: enum parameters must be passed as `.ToString()` (Dapper sends enums as ints); reading string columns into enums works.
+
+## Lists: filtering, sorting, paging
+All list endpoints filter, sort and page **in SQL**; the client never sorts or filters data itself.
+- Query: `page` (1-based, default 1), `pageSize` (default 12, max 100), plus endpoint filters and `sort`.
+- Response: `{ items, totalCount, page, pageSize }`.
+- `sort` values map to fixed `ORDER BY` clauses in the repository (unknown value = default); user input never reaches the SQL text.
 
 ## Auth & permissions
 - JWT bearer; global fallback policy requires an authenticated user.
@@ -53,19 +61,21 @@ Responses are `application/problem+json` (`title`, `status`, `detail`, `instance
 |---|---|---|
 | POST `auth/register`, POST `auth/login` | anon | `usp_RegisterUser`, `AppUsers` |
 | GET `auth/me` | any | `AppUsers` |
-| GET `users`, POST `users`, PUT `users/{id}/role` | Admin | `AppUsers`, `usp_RegisterUser` |
-| GET `players`, GET `players/{id}` | any | `Players` + `AppUsers` (name) |
+| GET `users?search=&role=` (paged), POST `users`, PUT `users/{id}/role` | Admin | `AppUsers`, `usp_RegisterUser` |
+| GET `players?search=&sort=name\|winRate\|wins\|games&exclude=1&exclude=2` (paged), GET `players/{id}` | any | `Players` + `AppUsers` (name) |
 | PUT `players/{id}` `{username}` (rename = change username) | self / Admin | `AppUsers` |
 | DELETE `players/{id}` | Admin | `Players` (cascades the account) |
 | GET `players/{id}/most-won-game` (204 if none) | any | `fn_GetPlayerMostWonGameId` (task 2.1) |
-| GET `players/{id}/history` | any | `fn_GetPlayerHistory` |
+| GET `players/{id}/history?gameId=&result=all\|won\|lost\|open\|planned` (paged) | any | `fn_GetPlayerHistory` |
+| GET `players/{id}/games` (games the player took part in) | any | `Games` + `fn_GetPlayerHistory` |
 | GET `players/{id}/winrate?gameId=` | any | `fn_GetPlayerWinRate` |
-| GET `games` (with sessionCount, lastPlayedAt), GET `games/{id}` | any | `Games` |
+| GET `games?search=&players=&sort=name\|popular\|recent` (paged, with sessionCount, lastPlayedAt; `players=6` = 6+) | any | `Games` |
+| GET `games/lookup` (all games, for selects), GET `games/{id}` | any | `Games` |
 | POST/PUT/DELETE `games[/{id}]` | Admin | `Games` |
 | GET `games/{id}/leaderboard` | any | `fn_GetGameLeaderboard` |
 | GET `invitations` | any (own) | `fn_GetPlayerInvitations` |
-| GET `sessions?gameId=&status=Planned\|InProgress\|Finished&playerId=&mine=&search=` | any | `vw_SessionSummary` (Planned = not started yet) |
-| GET `sessions/{id}` (participants + `myStatus`, `canEdit`) | any | `vw_SessionSummary` + participants |
+| GET `sessions?gameId=&status=Planned\|InProgress\|Finished\|Open&playerId=&mine=&search=&sort=newest\|oldest\|upcoming\|status\|game\|players` (paged) | any | `vw_SessionSummary` (Planned = not started yet, Open = not finished) |
+| GET `sessions/{id}` (participants ordered and ranked with `place`, + `myStatus`, `canEdit`) | any | `vw_SessionSummary` + participants |
 | POST `sessions` `{gameId, invitePlayerIds[], playedAt?, notes?}` | any (becomes Editor) | `usp_CreateGameSession` |
 | PUT `sessions/{id}` `{playedAt, notes}` | editor | `usp_UpdateSessionDetails` |
 | DELETE `sessions/{id}` | editor | `usp_DeleteSession` |
@@ -79,7 +89,7 @@ Responses are `application/problem+json` (`title`, `status`, `detail`, `instance
 | POST `sessions/{id}/recalculate-winrates` | any | `usp_RecalculateWinratesForSession` (task 2.2) |
 | GET `sessions/{id}/game-winrates` | any | `fn_GetSessionGameWinrates` (per-game winrates) |
 | GET `sessions/{id}/every-nth-score?step=2` | any | `fn_GetEveryNthPlayerScore` (task 2.3); 400 if not finished / step < 1 |
-| GET `stats/players` | any | `vw_PlayerOverallStats` |
+| GET `stats/players?search=&sort=winRate\|wins\|games&minGames=` (paged leaderboard, `place` = `RANK()` by the sort metric, ranked before search) | any | `vw_PlayerOverallStats` |
 | POST `stats/recalculate-all` | Admin | `usp_RecalculateAllStats` |
 
 "editor" = Editor of that session or Admin. Session mutation endpoints return the updated session details.

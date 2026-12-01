@@ -9,10 +9,16 @@ public class UsersRepository(SqlConnectionFactory db)
 {
     private const string SelectUsers = "SELECT u.* FROM dbo.AppUsers u";
 
-    public async Task<IEnumerable<AppUser>> GetAllAsync()
+    public async Task<PagedResult<AppUser>> GetPageAsync(UserQuery q)
     {
         await using var conn = db.Create();
-        return await conn.QueryAsync<AppUser>($"{SelectUsers} ORDER BY u.Username");
+        return await conn.QueryPageAsync<AppUser>(
+            """
+            FROM dbo.AppUsers u
+            WHERE (@Search IS NULL OR u.Username LIKE '%' + @Search + '%')
+              AND (@Role IS NULL OR u.Role = @Role)
+            """,
+            "u.Username", q, new { Search = PageQuery.Term(q.Search), Role = PageQuery.Term(q.Role) });
     }
 
     public async Task<AppUser?> GetByIdAsync(int id)

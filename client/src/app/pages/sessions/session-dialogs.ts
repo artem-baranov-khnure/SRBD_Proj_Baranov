@@ -4,12 +4,10 @@ import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { Player } from '../../api/models';
 import { PlayerPicker } from '../../shared/player-picker';
 import { toLocalInput } from './session-create-dialog';
 
 export interface InviteDialogData {
-  players: Player[];
   exclude: number[];
   seatsLeft: number;
 }
@@ -21,7 +19,7 @@ export interface InviteDialogData {
     <h2 mat-dialog-title>Invite players</h2>
     <mat-dialog-content class="dialog-form">
       <p class="muted">{{ data.seatsLeft }} seat(s) left. Invited players see the invitation on their home page.</p>
-      <app-player-picker [players]="data.players" [exclude]="data.exclude" [max]="data.seatsLeft" [(selected)]="selected" />
+      <app-player-picker [exclude]="data.exclude" [max]="data.seatsLeft" [(selected)]="selected" />
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button mat-dialog-close>Cancel</button>

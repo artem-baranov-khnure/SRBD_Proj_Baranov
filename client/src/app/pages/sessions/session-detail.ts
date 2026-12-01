@@ -15,12 +15,10 @@ import {
   EveryNthScore,
   GameWinrate,
   Participant,
-  Player,
   SessionDetails,
   SessionWinrate,
   isActive,
 } from '../../api/models';
-import { PlayersApi } from '../../api/players.api';
 import { SessionsApi } from '../../api/sessions.api';
 import { AuthService } from '../../core/auth.service';
 import { InvitationsStore } from '../../core/invitations.store';
@@ -55,7 +53,6 @@ export class SessionDetailPage implements OnInit {
 
   protected auth = inject(AuthService);
   private api = inject(SessionsApi);
-  private playersApi = inject(PlayersApi);
   private invitations = inject(InvitationsStore);
   private dialog = inject(MatDialog);
   private router = inject(Router);
@@ -67,32 +64,16 @@ export class SessionDetailPage implements OnInit {
   drafts = signal<Record<number, number | null>>({});
   step = 2;
 
-  private allPlayers: Player[] | null = null;
-
   meId = computed(() => this.auth.user()?.playerId);
   myRow = computed(() => this.session()?.participants.find((p) => p.playerId === this.meId()) ?? null);
   finished = computed(() => this.session()?.status === 'Finished');
   editable = computed(() => !!this.session()?.canEdit && !this.finished());
 
-  active = computed(() => {
-    const list = (this.session()?.participants ?? []).filter((p) => isActive(p.status));
-    return list.sort((a, b) => (b.score ?? -Infinity) - (a.score ?? -Infinity) || a.username.localeCompare(b.username));
-  });
+  // Participants arrive ordered and ranked by the API; here they are only grouped by status.
+  active = computed(() => this.session()?.participants.filter((p) => isActive(p.status)) ?? []);
   invited = computed(() => this.session()?.participants.filter((p) => p.status === 'Invited') ?? []);
   declined = computed(() => this.session()?.participants.filter((p) => p.status === 'Declined') ?? []);
   editorCount = computed(() => this.active().filter((p) => p.status === 'Editor').length);
-
-  places = computed(() => {
-    const places = new Map<number, number>();
-    let place = 0;
-    let prev: number | null = null;
-    this.active().forEach((p, i) => {
-      if (p.score !== prev) place = i + 1;
-      prev = p.score;
-      places.set(p.playerId, place);
-    });
-    return places;
-  });
 
   winrateFor = computed(() => new Map(this.winrates().map((w) => [w.playerId, w])));
 
@@ -166,19 +147,15 @@ export class SessionDetailPage implements OnInit {
   }
 
   openInvite() {
-    const players$ = this.allPlayers ? from([this.allPlayers]) : this.playersApi.getAll();
-    players$.subscribe((players) => {
-      this.allPlayers = players;
-      const exclude = [...this.active(), ...this.invited()].map((p) => p.playerId);
-      this.dialog
-        .open(InviteDialog, { data: { players, exclude, seatsLeft: this.seatsLeft() }, width: '480px' })
-        .afterClosed()
-        .pipe(
-          filter((ids): ids is number[] => !!ids?.length),
-          switchMap((ids) => from(ids).pipe(concatMap((id) => this.api.invite(this.sessionId, id)))),
-        )
-        .subscribe({ complete: () => this.load() });
-    });
+    const exclude = [...this.active(), ...this.invited()].map((p) => p.playerId);
+    this.dialog
+      .open(InviteDialog, { data: { exclude, seatsLeft: this.seatsLeft() }, width: '480px' })
+      .afterClosed()
+      .pipe(
+        filter((ids): ids is number[] => !!ids?.length),
+        switchMap((ids) => from(ids).pipe(concatMap((id) => this.api.invite(this.sessionId, id)))),
+      )
+      .subscribe({ complete: () => this.load() });
   }
 
   reinvite(p: Participant) {

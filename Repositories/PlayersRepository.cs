@@ -13,10 +13,26 @@ public class PlayersRepository(SqlConnectionFactory db)
         JOIN dbo.AppUsers u ON u.PlayerId = p.PlayerId
         """;
 
-    public async Task<IEnumerable<Player>> GetAllAsync()
+    private static readonly Dictionary<string, string> Sorts = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["name"] = "u.Username",
+        ["winRate"] = "p.WinRate DESC, p.TotalGames DESC, u.Username",
+        ["wins"] = "p.TotalWins DESC, u.Username",
+        ["games"] = "p.TotalGames DESC, u.Username",
+    };
+
+    public async Task<PagedResult<Player>> GetPageAsync(PlayerQuery q)
     {
         await using var conn = db.Create();
-        return await conn.QueryAsync<Player>($"{SelectPlayers} ORDER BY u.Username");
+        return await conn.QueryPageAsync<Player>(
+            """
+            FROM dbo.Players p
+            JOIN dbo.AppUsers u ON u.PlayerId = p.PlayerId
+            WHERE (@Search IS NULL OR u.Username LIKE '%' + @Search + '%')
+              AND p.PlayerId NOT IN @Exclude
+            """,
+            Sorts.Pick(q.Sort, "name"), q, new { Search = PageQuery.Term(q.Search), q.Exclude },
+            "p.PlayerId, u.Username, u.CreatedAt, p.TotalGames, p.TotalWins, p.WinRate");
     }
 
     public async Task<Player?> GetByIdAsync(int id)
@@ -45,11 +61,28 @@ public class PlayersRepository(SqlConnectionFactory db)
             "SELECT * FROM dbo.Games WHERE GameId = dbo.fn_GetPlayerMostWonGameId(@id)", new { id });
     }
 
-    public async Task<IEnumerable<PlayerHistoryItem>> GetHistoryAsync(int id)
+    public async Task<PagedResult<PlayerHistoryItem>> GetHistoryAsync(int id, HistoryQuery q)
     {
         await using var conn = db.Create();
-        return await conn.QueryAsync<PlayerHistoryItem>(
-            "SELECT * FROM dbo.fn_GetPlayerHistory(@id) ORDER BY PlayedAt DESC", new { id });
+        return await conn.QueryPageAsync<PlayerHistoryItem>(
+            """
+            FROM dbo.fn_GetPlayerHistory(@id) h
+            WHERE (@GameId IS NULL OR h.GameId = @GameId)
+              AND (@Result IS NULL OR @Result = 'all'
+                   OR (@Result = 'won' AND h.IsWinner = 1)
+                   OR (@Result = 'lost' AND h.Status = 'Finished' AND h.IsWinner = 0)
+                   OR (@Result = 'open' AND h.Status = 'InProgress')
+                   OR (@Result = 'planned' AND h.Status = 'Planned'))
+            """,
+            "h.PlayedAt DESC, h.SessionId DESC", q, new { id, q.GameId, Result = PageQuery.Term(q.Result) });
+    }
+
+    public async Task<IEnumerable<Game>> GetPlayedGamesAsync(int id)
+    {
+        await using var conn = db.Create();
+        return await conn.QueryAsync<Game>(
+            "SELECT g.* FROM dbo.Games g WHERE g.GameId IN (SELECT GameId FROM dbo.fn_GetPlayerHistory(@id)) ORDER BY g.Name",
+            new { id });
     }
 
     public async Task<decimal> GetWinRateAsync(int id, int? gameId)

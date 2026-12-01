@@ -10,4 +10,5 @@ public class PlayerOverallStats
     public int TotalLosses { get; set; }
     public decimal WinRate { get; set; }
     public int DistinctGamesPlayed { get; set; }
+    public long Place { get; set; }
 }
