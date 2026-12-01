@@ -1,7 +1,8 @@
 # Database
 
 MSSQL database `BoardGameTracker`. All objects are defined in `database/*.sql`; this is the source of truth.
-Scripts are idempotent (`IF OBJECT_ID ... IS NULL` for tables, `CREATE OR ALTER` for code, `DROP INDEX IF EXISTS` for indexes).
+Scripts are idempotent (`IF OBJECT_ID ... IS NULL` for tables, `CREATE OR ALTER` for code, `DROP ... IF EXISTS` for indexes/removed objects).
+Table changes are not migrated in place: after changing `01_tables.sql`, reset and redeploy.
 Every script starts with `SET QUOTED_IDENTIFIER ON` (required by filtered indexes) — always run `sqlcmd` with `-I`.
 
 ## Scripts (run in order)
@@ -15,45 +16,63 @@ Every script starts with `SET QUOTED_IDENTIFIER ON` (required by filtered indexe
 | `05_table_functions.sql` | Table-valued functions |
 | `06_procedures.sql` | Stored procedures |
 | `07_triggers.sql` | Triggers |
-| `08_seed.sql` | Sample data (skipped if Players not empty) |
-| `09_tests.sql` | Demo/test queries; mutations are rolled back |
-| `deploy_all.sql` | SQLCMD `:r` of 00–08 |
+| `09_tests.sql` | Demo/test queries; mutations are rolled back. Needs the backend seed |
+| `deploy_all.sql` | SQLCMD `:r` of 00–07 (schema only, no data) |
 | `reset_database.sql` | Drops the DB |
+
+Sample data is **not** in SQL: the API seeds an empty database on startup (`Data/DataSeeder.cs`) through the repositories, so seeding runs through the same procedures and triggers as the app.
 
 ```
 sqlcmd -S localhost -E -C -I -b -i database/reset_database.sql
 sqlcmd -S localhost -E -C -I -b -i database/deploy_all.sql
+dotnet run --launch-profile http          # seeds on first start
 sqlcmd -S localhost -E -C -I -W -i database/09_tests.sql
 ```
 Run from the repository root (`:r` paths are relative to the working directory).
 
 ## Schema
 ```
-Games 1───* GameSessions 1───* SessionParticipants *───1 Players
-  │                              (CASCADE on session delete)   │
+Games 1───* GameSessions 1───* SessionParticipants *───1 Players 1───1 AppUsers
+  │             │ CreatedByPlayerId ─────────────────────────┘ │
+  │             └ (CASCADE to participants on delete)          │
   └──────────* PlayerGameStats *───────────────────────────────┘
-AppUsers *───0..1 Players
 ```
 | Table | Key columns |
 |---|---|
 | `Players` | PlayerId, Nickname (unique), TotalGames, TotalWins, WinRate (cached, maintained by procs) |
 | `Games` | GameId, Name (unique), MinPlayers, MaxPlayers, Description |
-| `GameSessions` | SessionId, GameId, PlayedAt, Status (`InProgress`/`Finished`), FinishedAt (set iff Finished), Notes |
-| `SessionParticipants` | (SessionId, PlayerId), Score NULL, IsWinner |
+| `GameSessions` | SessionId, GameId, CreatedByPlayerId, PlayedAt, Status (`InProgress`/`Finished`), FinishedAt (set iff Finished), Notes |
+| `SessionParticipants` | (SessionId, PlayerId), **Status**, InvitedByPlayerId, Score, IsWinner, UpdatedAt |
 | `PlayerGameStats` | (PlayerId, GameId), GamesPlayed, Wins, WinRate, LastRecalculatedAt — rows exist only when GamesPlayed > 0 |
-| `AppUsers` | UserId, Username (unique), PasswordHash (BCrypt, made by API), Role (`Admin`/`User`), PlayerId NULL |
+| `AppUsers` | UserId, Username (unique), PasswordHash (BCrypt, made by API), Role (`Admin`/`User`), PlayerId (unique, NOT NULL, cascade) |
+
+Every user is a player: `usp_RegisterUser` creates the `Players` row (nickname = username) and the `AppUsers` row together.
+
+### Participation status (`SessionParticipants.Status`)
+One enum per participation row (`CK_SessionParticipants_Status`):
+| Value | Meaning |
+|---|---|
+| `Invited` | Invitation pending; reserves a seat; no score |
+| `Declined` | Invitation declined (or auto-declined when the session finished); no seat, no score; can be re-invited |
+| `Participant` | Plays; has a score; counts toward stats |
+| `Editor` | Same as Participant **plus** may edit the session (invite/remove players, set scores, change roles, edit details, finish/reopen/delete) |
+
+"Active" = `Participant` or `Editor`; every stats calculation filters on active rows.
+`CK_SessionParticipants_ActiveOnly` forbids Score/IsWinner on non-active rows.
+Flow: creator → `Editor`; invitees → `Invited` → (`Participant` | `Declined`); editors can promote/demote between `Participant` and `Editor`.
 
 WinRate values are percentages `DECIMAL(5,2)` (0–100). Only `Finished` sessions count toward stats.
 
 ## Indexes
 - `IX_GameSessions_GameId_PlayedAt` (GameId, PlayedAt DESC) INCLUDE Status — session lists by game.
-- `IX_GameSessions_Finished` filtered `Status = 'Finished'` (GameId, FinishedAt) — stats calculations.
-- `IX_SessionParticipants_PlayerId` INCLUDE (Score, IsWinner) — player history / winrates.
+- `IX_GameSessions_Finished` filtered `Status = 'Finished'` — stats calculations.
+- `IX_GameSessions_CreatedBy` filtered `CreatedByPlayerId IS NOT NULL`.
+- `IX_SessionParticipants_PlayerId_Status` INCLUDE (Score, IsWinner) — history, winrates, "my sessions".
+- `IX_SessionParticipants_Invited` filtered `Status = 'Invited'` — a player's pending invitations.
 - `IX_PlayerGameStats_GameId_WinRate` — leaderboard.
-- `IX_AppUsers_PlayerId` filtered `PlayerId IS NOT NULL`.
 
 ## Views
-- `vw_SessionSummary` — session + GameName, ParticipantCount, TopScore, Winners (comma list).
+- `vw_SessionSummary` — session + GameName, Min/MaxPlayers, CreatedByNickname, ParticipantCount (active), InvitedCount, TopScore, PlayerNames, Winners.
 - `vw_PlayerOverallStats` — player totals, TotalLosses, WinRate, DistinctGamesPlayed.
 
 ## Functions
@@ -61,48 +80,61 @@ WinRate values are percentages `DECIMAL(5,2)` (0–100). Only `Finished` session
 |---|---|---|
 | `fn_GetPlayerMostWonGameId(@PlayerId)` → INT | scalar | **Task 2.1.** Game with most wins; ties → most recent win, then lower GameId; NULL if no wins |
 | `fn_GetPlayerWinRate(@PlayerId, @GameId = NULL)` → DECIMAL | scalar | Live calculation; NULL game = overall |
-| `fn_GetSessionParticipantCount(@SessionId)` → INT | scalar | |
-| `fn_GetPlayerHistory(@PlayerId)` | inline TVF | Sessions of a player with score/win |
+| `fn_GetSessionParticipantCount(@SessionId)` → INT | scalar | Active participants |
+| `fn_IsSessionEditor(@SessionId, @PlayerId)` → BIT | scalar | Used for permission checks |
+| `fn_GetPlayerHistory(@PlayerId)` | inline TVF | Sessions the player is active in, with ParticipationStatus/score/win |
+| `fn_GetPlayerInvitations(@PlayerId)` | inline TVF | Pending invitations in unfinished sessions |
 | `fn_GetGameLeaderboard(@GameId)` | inline TVF | `RANK()` by WinRate, Wins from PlayerGameStats |
-| `fn_GetEveryNthPlayerScore(@SessionId, @Step)` | multi-statement TVF, **cursor** | **Task 2.3.** Participants ordered by Score DESC, PlayerId; returns rows at positions Step, 2·Step, … Empty if session not Finished or Step < 1 |
+| `fn_GetSessionGameWinrates(@SessionId)` | inline TVF | **Per-game winrate** of each active player for that session's game, calculated live from finished sessions (shown on the session screen) |
+| `fn_GetEveryNthPlayerScore(@SessionId, @Step)` | multi-statement TVF, **cursor** | **Task 2.3.** Active players ordered by Score DESC, PlayerId; returns positions Step, 2·Step, … Empty if not Finished or Step < 1 |
 
 ## Procedures
+`@ActorPlayerId` = the player performing the action. Editor-only procedures call `usp_AssertSessionEditable`, which throws 50020 unless the actor is an Editor. `NULL` actor = trusted caller (the API passes NULL for admins).
+
 | Procedure | Notes |
 |---|---|
-| `usp_RecalculateWinratesForSession @SessionId, @ReturnResult = 1` | **Task 2.2, cursor procedure.** Cursor over session participants → `usp_RecalculatePlayerStats` each. Returns updated stats unless `@ReturnResult = 0` |
+| `usp_RegisterUser @Username, @PasswordHash, @Role` | Creates Player + AppUser; returns the user row with Nickname |
+| `usp_AssertSessionEditable @SessionId, @ActorPlayerId, @RequireInProgress = 1` | 50001 / 50020 / 50005 |
+| `usp_CreateGameSession @GameId, @CreatorPlayerId, @InvitePlayerIds ('2,3'), @PlayedAt, @Notes, @SessionId OUTPUT` | Creator = Editor, invitees = Invited; 1 + invites ≤ MaxPlayers |
+| `usp_UpdateSessionDetails @SessionId, @PlayedAt, @Notes, @ActorPlayerId` | Editor; allowed on finished sessions |
+| `usp_InvitePlayer @SessionId, @PlayerId, @ActorPlayerId` | Editor; new row or Declined → Invited |
+| `usp_RespondToInvitation @SessionId, @PlayerId, @Accept` | The invited player; Invited → Participant/Declined |
+| `usp_LeaveSession @SessionId, @PlayerId` | Active player removes themself (last editor blocked by trigger) |
+| `usp_RemoveParticipant @SessionId, @PlayerId, @ActorPlayerId` | Editor; removes any row (also cancels invites) |
+| `usp_SetParticipantRole @SessionId, @PlayerId, @Role, @ActorPlayerId` | Editor; Participant ↔ Editor |
+| `usp_SetParticipantScore @SessionId, @PlayerId, @Score, @ActorPlayerId` | Editor; active players only |
+| `usp_FinishSession @SessionId, @ActorPlayerId` | Editor; needs MinPlayers active + all scores; pending invites → Declined; winners = max score (ties allowed) |
+| `usp_ReopenSession @SessionId, @ActorPlayerId` | Editor; Finished → InProgress, clears winners |
+| `usp_DeleteSession @SessionId, @ActorPlayerId` | Editor; deletes (cascade) and recalculates stats of affected players |
+| `usp_RecalculateWinratesForSession @SessionId, @ReturnResult = 1` | **Task 2.2, cursor procedure.** Cursor over all rows of the session → `usp_RecalculatePlayerStats` each |
 | `usp_RecalculatePlayerStats @PlayerId, @GameId` | MERGE into PlayerGameStats + refresh Players totals |
 | `usp_RecalculateAllStats` | Rebuilds all stats set-based; returns `vw_PlayerOverallStats` |
-| `usp_CreateGameSession @GameId, @PlayerIds ('1,2,3'), @PlayedAt, @Notes, @SessionId OUTPUT` | Validates game, player count range, players exist; returns `SessionId` row |
-| `usp_AddParticipant @SessionId, @PlayerId, @Score = NULL` | Only InProgress sessions |
-| `usp_SetParticipantScore @SessionId, @PlayerId, @Score` | Only InProgress sessions |
-| `usp_RemoveParticipant @SessionId, @PlayerId` | Only InProgress; last participant blocked by trigger |
-| `usp_FinishSession @SessionId` | Requires all scores + MinPlayers; winners = max score (ties allowed) |
-| `usp_ReopenSession @SessionId` | Finished → InProgress, clears winners |
-| `usp_DeleteSession @SessionId` | Deletes (cascade) and recalculates stats of affected players |
 
 ## Triggers
 | Trigger | Notes |
 |---|---|
-| `trg_SessionParticipants_PreventLastRemoval` (AFTER DELETE) | **Task 2.4.** Error 50010 if an existing session is left with 0 participants. Whole-session deletes are allowed (parent row is already gone during cascade) |
-| `trg_SessionParticipants_MaxPlayers` (AFTER INSERT) | Error 50013 if participants > Games.MaxPlayers |
+| `trg_SessionParticipants_PreventLastEditorRemoval` (AFTER DELETE, UPDATE) | **Task 2.4, adapted.** Error 50010 if an existing session would be left without an Editor — covers delete, leave and demotion. An editor is also a participant, so the last participant can never be removed either. Whole-session deletes are allowed (parent row already gone during cascade) |
+| `trg_SessionParticipants_MaxPlayers` (AFTER INSERT, UPDATE) | Error 50013 if non-declined rows (active + invited) > Games.MaxPlayers |
 | `trg_GameSessions_AfterStatusChange` (AFTER UPDATE) | Cursor over sessions whose Status changed → `usp_RecalculateWinratesForSession @ReturnResult = 0` |
 
 ## Custom error numbers (`THROW`)
-The API maps 50000–50099 to HTTP 400 with the message.
+The API maps 50020 to HTTP 403, other 50000–50099 to 400 with the message.
 | # | Meaning |
 |---|---|
 | 50001 | Game session not found |
 | 50002 | Game not found |
-| 50003 | Player count outside game range |
+| 50003 | Too many players for the game (create) |
 | 50004 | Player(s) not found |
 | 50005 | Session finished, cannot be modified |
-| 50006 | Player already in session |
-| 50007 | Player not in session |
-| 50008 | Not enough participants to finish |
-| 50009 | Session already finished |
-| 50010 | Cannot remove last participant (trigger) |
+| 50006 | Player already invited or playing |
+| 50007 | Player is not an active participant |
+| 50008 | Not enough players to finish |
+| 50010 | Cannot remove the last editor (trigger) |
 | 50011 | Missing scores when finishing |
 | 50012 | Session not finished (reopen) |
 | 50013 | Max players exceeded (trigger) |
+| 50014 | No pending invitation |
+| 50016 | Role must be Participant or Editor |
+| 50020 | Actor is not an editor of the session |
 
 Built-in errors the API also maps: 2627/2601 unique violation → 409, 547 FK/CHECK violation → 409.
