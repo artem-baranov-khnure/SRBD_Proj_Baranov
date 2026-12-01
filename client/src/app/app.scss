@@ -1,26 +1,68 @@
 .toolbar {
   position: sticky;
   top: 0;
-  z-index: 2;
+  z-index: 10;
+  gap: 4px;
+  background: var(--mat-sys-surface);
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
   gap: 8px;
+  margin-right: 16px;
+  color: var(--mat-sys-primary);
+  font-family: Fredoka, Inter, sans-serif;
+  font-weight: 600;
+  font-size: 20px;
 }
 
-.spacer {
-  flex: 1;
+.nav {
+  display: flex;
+  gap: 2px;
+
+  a.active {
+    background: var(--mat-sys-secondary-container);
+    color: var(--mat-sys-on-secondary-container);
+  }
 }
 
-.user {
-  font-size: 14px;
+.user-button {
+  .nav-label {
+    margin-left: 8px;
+  }
 }
 
-.container {
-  height: calc(100vh - 64px);
+@media (max-width: 960px) {
+  .nav-label,
+  .brand-text {
+    display: none;
+  }
+
+  .nav a {
+    min-width: 0;
+    padding: 0 10px;
+  }
 }
 
-mat-sidenav {
-  width: 200px;
+.menu-title {
+  font-weight: 600;
+  padding: 8px 16px 4px;
 }
 
-.content {
-  padding: 24px;
+.invite-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px 6px 16px;
+  min-width: 300px;
+}
+
+.invite-empty {
+  padding: 8px 16px 12px;
+}
+
+.small {
+  font-size: 12px;
 }
