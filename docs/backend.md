@@ -12,7 +12,7 @@ Requires the schema deployed (`database/deploy_all.sql`). On startup `DataSeeder
 ## Structure
 | Path | Purpose |
 |---|---|
-| `Program.cs` | DI, JWT bearer (rejects tokens without `playerId`), enums as strings in JSON, CORS (`Cors:Origins`), Swagger, seeding |
+| `Program.cs` | DI, JWT bearer, enums as strings in JSON, CORS (`Cors:Origins`), Swagger, seeding |
 | `Data/SqlConnectionFactory.cs` | Creates `SqlConnection` from `ConnectionStrings:Default` |
 | `Data/DataSeeder.cs` | Seeds an empty DB through the repositories (`Seed:*` options in `SeedOptions`, rows as `SeedSession`) |
 | `Middleware/DbExceptionMiddleware.cs` | Converts exceptions to ProblemDetails (first in pipeline) |
