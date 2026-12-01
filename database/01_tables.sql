@@ -35,25 +35,32 @@ GO
 IF OBJECT_ID(N'dbo.GameSessions', N'U') IS NULL
 CREATE TABLE dbo.GameSessions
 (
-    SessionId   INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_GameSessions PRIMARY KEY,
-    GameId      INT               NOT NULL CONSTRAINT FK_GameSessions_Games REFERENCES dbo.Games(GameId),
-    PlayedAt    DATETIME2(0)      NOT NULL CONSTRAINT DF_GameSessions_PlayedAt DEFAULT SYSUTCDATETIME(),
-    Status      VARCHAR(20)       NOT NULL CONSTRAINT DF_GameSessions_Status DEFAULT 'InProgress',
-    FinishedAt  DATETIME2(0)      NULL,
-    Notes       NVARCHAR(500)     NULL,
+    SessionId         INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_GameSessions PRIMARY KEY,
+    GameId            INT               NOT NULL CONSTRAINT FK_GameSessions_Games REFERENCES dbo.Games(GameId),
+    CreatedByPlayerId INT               NULL CONSTRAINT FK_GameSessions_CreatedBy REFERENCES dbo.Players(PlayerId),
+    PlayedAt          DATETIME2(0)      NOT NULL CONSTRAINT DF_GameSessions_PlayedAt DEFAULT SYSUTCDATETIME(),
+    Status            VARCHAR(20)       NOT NULL CONSTRAINT DF_GameSessions_Status DEFAULT 'InProgress',
+    FinishedAt        DATETIME2(0)      NULL,
+    Notes             NVARCHAR(500)     NULL,
     CONSTRAINT CK_GameSessions_Status CHECK (Status IN ('InProgress', 'Finished')),
     CONSTRAINT CK_GameSessions_FinishedAt CHECK ((Status = 'Finished' AND FinishedAt IS NOT NULL) OR (Status = 'InProgress' AND FinishedAt IS NULL))
 );
 GO
 
+-- Status is the participation enum: Invited -> Participant | Declined; Editor = Participant with edit rights.
 IF OBJECT_ID(N'dbo.SessionParticipants', N'U') IS NULL
 CREATE TABLE dbo.SessionParticipants
 (
-    SessionId   INT NOT NULL CONSTRAINT FK_SessionParticipants_Sessions REFERENCES dbo.GameSessions(SessionId) ON DELETE CASCADE,
-    PlayerId    INT NOT NULL CONSTRAINT FK_SessionParticipants_Players REFERENCES dbo.Players(PlayerId),
-    Score       INT NULL,
-    IsWinner    BIT NOT NULL CONSTRAINT DF_SessionParticipants_IsWinner DEFAULT 0,
-    CONSTRAINT PK_SessionParticipants PRIMARY KEY (SessionId, PlayerId)
+    SessionId         INT          NOT NULL CONSTRAINT FK_SessionParticipants_Sessions REFERENCES dbo.GameSessions(SessionId) ON DELETE CASCADE,
+    PlayerId          INT          NOT NULL CONSTRAINT FK_SessionParticipants_Players REFERENCES dbo.Players(PlayerId),
+    Status            VARCHAR(20)  NOT NULL CONSTRAINT DF_SessionParticipants_Status DEFAULT 'Invited',
+    InvitedByPlayerId INT          NULL CONSTRAINT FK_SessionParticipants_InvitedBy REFERENCES dbo.Players(PlayerId),
+    Score             INT          NULL,
+    IsWinner          BIT          NOT NULL CONSTRAINT DF_SessionParticipants_IsWinner DEFAULT 0,
+    UpdatedAt         DATETIME2(0) NOT NULL CONSTRAINT DF_SessionParticipants_UpdatedAt DEFAULT SYSUTCDATETIME(),
+    CONSTRAINT PK_SessionParticipants PRIMARY KEY (SessionId, PlayerId),
+    CONSTRAINT CK_SessionParticipants_Status CHECK (Status IN ('Invited', 'Declined', 'Participant', 'Editor')),
+    CONSTRAINT CK_SessionParticipants_ActiveOnly CHECK (Status IN ('Participant', 'Editor') OR (Score IS NULL AND IsWinner = 0))
 );
 GO
 
@@ -78,7 +85,8 @@ CREATE TABLE dbo.AppUsers
     Username     NVARCHAR(50)      NOT NULL CONSTRAINT UQ_AppUsers_Username UNIQUE,
     PasswordHash NVARCHAR(200)     NOT NULL,
     Role         VARCHAR(20)       NOT NULL CONSTRAINT DF_AppUsers_Role DEFAULT 'User',
-    PlayerId     INT               NULL CONSTRAINT FK_AppUsers_Players REFERENCES dbo.Players(PlayerId) ON DELETE SET NULL,
+    PlayerId     INT               NOT NULL CONSTRAINT UQ_AppUsers_PlayerId UNIQUE
+                                   CONSTRAINT FK_AppUsers_Players REFERENCES dbo.Players(PlayerId) ON DELETE CASCADE,
     CreatedAt    DATETIME2(0)      NOT NULL CONSTRAINT DF_AppUsers_CreatedAt DEFAULT SYSUTCDATETIME(),
     CONSTRAINT CK_AppUsers_Role CHECK (Role IN ('Admin', 'User')),
     CONSTRAINT CK_AppUsers_Username CHECK (LEN(Username) >= 3)

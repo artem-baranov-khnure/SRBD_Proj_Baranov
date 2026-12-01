@@ -10,18 +10,31 @@ SELECT
     gs.SessionId,
     gs.GameId,
     g.Name AS GameName,
+    g.MinPlayers,
+    g.MaxPlayers,
+    gs.CreatedByPlayerId,
+    cp.Nickname AS CreatedByNickname,
     gs.PlayedAt,
     gs.Status,
     gs.FinishedAt,
     gs.Notes,
-    (SELECT COUNT(*) FROM dbo.SessionParticipants sp WHERE sp.SessionId = gs.SessionId) AS ParticipantCount,
-    (SELECT MAX(sp.Score) FROM dbo.SessionParticipants sp WHERE sp.SessionId = gs.SessionId) AS TopScore,
+    (SELECT COUNT(*) FROM dbo.SessionParticipants sp
+      WHERE sp.SessionId = gs.SessionId AND sp.Status IN ('Participant', 'Editor')) AS ParticipantCount,
+    (SELECT COUNT(*) FROM dbo.SessionParticipants sp
+      WHERE sp.SessionId = gs.SessionId AND sp.Status = 'Invited') AS InvitedCount,
+    (SELECT MAX(sp.Score) FROM dbo.SessionParticipants sp
+      WHERE sp.SessionId = gs.SessionId AND sp.Status IN ('Participant', 'Editor')) AS TopScore,
+    (SELECT STRING_AGG(p.Nickname, N', ') WITHIN GROUP (ORDER BY p.Nickname)
+       FROM dbo.SessionParticipants sp
+       JOIN dbo.Players p ON p.PlayerId = sp.PlayerId
+      WHERE sp.SessionId = gs.SessionId AND sp.Status IN ('Participant', 'Editor')) AS PlayerNames,
     (SELECT STRING_AGG(p.Nickname, N', ') WITHIN GROUP (ORDER BY p.Nickname)
        FROM dbo.SessionParticipants sp
        JOIN dbo.Players p ON p.PlayerId = sp.PlayerId
       WHERE sp.SessionId = gs.SessionId AND sp.IsWinner = 1) AS Winners
 FROM dbo.GameSessions gs
-JOIN dbo.Games g ON g.GameId = gs.GameId;
+JOIN dbo.Games g ON g.GameId = gs.GameId
+LEFT JOIN dbo.Players cp ON cp.PlayerId = gs.CreatedByPlayerId;
 GO
 
 CREATE OR ALTER VIEW dbo.vw_PlayerOverallStats
