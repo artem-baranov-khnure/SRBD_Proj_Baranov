@@ -29,8 +29,8 @@ export interface Player {
   playerId: number;
   username: string;
   createdAt: string;
-  totalGames: number;
-  totalWins: number;
+  gamesPlayed: number;
+  wins: number;
   winRate: number;
 }
 
@@ -70,7 +70,7 @@ export interface SessionSummary {
   invitedCount: number;
   topScore: number | null;
   playerNames: string | null;
-  winners: string | null;
+  winnerNames: string | null;
 }
 
 export interface Participant {
@@ -121,7 +121,7 @@ export interface PlayerHistoryItem {
 }
 
 export interface LeaderboardEntry {
-  rank: number;
+  place: number;
   playerId: number;
   username: string;
   gamesPlayed: number;
@@ -166,9 +166,9 @@ export interface PlayerOverallStats {
   playerId: number;
   username: string;
   createdAt: string;
-  totalGames: number;
-  totalWins: number;
-  totalLosses: number;
+  gamesPlayed: number;
+  wins: number;
+  losses: number;
   winRate: number;
   distinctGamesPlayed: number;
   place: number;

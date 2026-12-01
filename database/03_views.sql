@@ -19,20 +19,20 @@ SELECT
     gs.FinishedAt,
     gs.Notes,
     (SELECT COUNT(*) FROM dbo.SessionParticipants sp
-      WHERE sp.SessionId = gs.SessionId AND sp.Status IN ('Participant', 'Editor')) AS ParticipantCount,
+      WHERE sp.SessionId = gs.SessionId AND sp.ParticipationStatus IN ('Participant', 'Editor')) AS ParticipantCount,
     (SELECT COUNT(*) FROM dbo.SessionParticipants sp
-      WHERE sp.SessionId = gs.SessionId AND sp.Status = 'Invited') AS InvitedCount,
+      WHERE sp.SessionId = gs.SessionId AND sp.ParticipationStatus = 'Invited') AS InvitedCount,
     (SELECT MAX(sp.Score) FROM dbo.SessionParticipants sp
-      WHERE sp.SessionId = gs.SessionId AND sp.Status IN ('Participant', 'Editor')) AS TopScore,
+      WHERE sp.SessionId = gs.SessionId AND sp.ParticipationStatus IN ('Participant', 'Editor')) AS TopScore,
     (SELECT STRING_AGG(u.Username, N', ') WITHIN GROUP (ORDER BY u.Username)
        FROM dbo.SessionParticipants sp
        JOIN dbo.AppUsers u ON u.PlayerId = sp.PlayerId
-      WHERE sp.SessionId = gs.SessionId AND sp.Status IN ('Participant', 'Editor')) AS PlayerNames,
+      WHERE sp.SessionId = gs.SessionId AND sp.ParticipationStatus IN ('Participant', 'Editor')) AS PlayerNames,
     (SELECT STRING_AGG(u.Username, N', ') WITHIN GROUP (ORDER BY u.Username)
        FROM dbo.SessionParticipants sp
        JOIN dbo.AppUsers u ON u.PlayerId = sp.PlayerId
-      WHERE sp.SessionId = gs.SessionId AND sp.IsWinner = 1) AS Winners
-FROM dbo.GameSessions gs
+      WHERE sp.SessionId = gs.SessionId AND sp.IsWinner = 1) AS WinnerNames
+FROM dbo.Sessions gs
 JOIN dbo.Games g ON g.GameId = gs.GameId
 LEFT JOIN dbo.AppUsers cu ON cu.PlayerId = gs.CreatedByPlayerId;
 GO
@@ -43,9 +43,9 @@ SELECT
     p.PlayerId,
     u.Username,
     u.CreatedAt,
-    p.TotalGames,
-    p.TotalWins,
-    p.TotalGames - p.TotalWins AS TotalLosses,
+    p.GamesPlayed,
+    p.Wins,
+    p.GamesPlayed - p.Wins AS Losses,
     p.WinRate,
     (SELECT COUNT(*) FROM dbo.PlayerGameStats s WHERE s.PlayerId = p.PlayerId) AS DistinctGamesPlayed
 FROM dbo.Players p

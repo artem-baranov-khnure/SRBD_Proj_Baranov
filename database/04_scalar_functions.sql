@@ -13,9 +13,9 @@ BEGIN
 
     SELECT TOP (1) @GameId = gs.GameId
     FROM dbo.SessionParticipants sp
-    JOIN dbo.GameSessions gs ON gs.SessionId = sp.SessionId
+    JOIN dbo.Sessions gs ON gs.SessionId = sp.SessionId
     WHERE sp.PlayerId = @PlayerId
-      AND sp.Status IN ('Participant', 'Editor')
+      AND sp.ParticipationStatus IN ('Participant', 'Editor')
       AND sp.IsWinner = 1
       AND gs.Status = 'Finished'
     GROUP BY gs.GameId
@@ -35,9 +35,9 @@ BEGIN
     SELECT @Played = COUNT(*),
            @Wins = SUM(CAST(sp.IsWinner AS INT))
     FROM dbo.SessionParticipants sp
-    JOIN dbo.GameSessions gs ON gs.SessionId = sp.SessionId
+    JOIN dbo.Sessions gs ON gs.SessionId = sp.SessionId
     WHERE sp.PlayerId = @PlayerId
-      AND sp.Status IN ('Participant', 'Editor')
+      AND sp.ParticipationStatus IN ('Participant', 'Editor')
       AND gs.Status = 'Finished'
       AND (@GameId IS NULL OR gs.GameId = @GameId);
 
@@ -53,7 +53,7 @@ RETURNS INT
 AS
 BEGIN
     RETURN (SELECT COUNT(*) FROM dbo.SessionParticipants
-            WHERE SessionId = @SessionId AND Status IN ('Participant', 'Editor'));
+            WHERE SessionId = @SessionId AND ParticipationStatus IN ('Participant', 'Editor'));
 END;
 GO
 
@@ -62,7 +62,7 @@ RETURNS BIT
 AS
 BEGIN
     RETURN CASE WHEN EXISTS (SELECT 1 FROM dbo.SessionParticipants
-                             WHERE SessionId = @SessionId AND PlayerId = @PlayerId AND Status = 'Editor')
+                             WHERE SessionId = @SessionId AND PlayerId = @PlayerId AND ParticipationStatus = 'Editor')
                 THEN 1 ELSE 0 END;
 END;
 GO

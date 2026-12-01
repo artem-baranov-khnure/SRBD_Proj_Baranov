@@ -33,7 +33,7 @@ import { Skeleton } from '../../shared/skeleton';
           <div class="list">
             @for (e of leaderboard.value(); track e.playerId) {
               <a class="list-row clickable" [routerLink]="['/players', e.playerId]">
-                <span class="rank" [class.first]="e.rank === 1">{{ e.rank }}</span>
+                <span class="rank" [class.first]="e.place === 1">{{ e.place }}</span>
                 <app-avatar [name]="e.username" [size]="28" />
                 <span class="name">{{ e.username }}</span>
                 <div class="bar-wrap"><div class="winrate-bar"><div [style.width.%]="e.winRate"></div></div></div>

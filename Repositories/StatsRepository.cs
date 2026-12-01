@@ -10,8 +10,8 @@ public class StatsRepository(SqlConnectionFactory db)
     private static readonly Dictionary<string, string> Metrics = new(StringComparer.OrdinalIgnoreCase)
     {
         ["winRate"] = "s.WinRate",
-        ["wins"] = "s.TotalWins",
-        ["games"] = "s.TotalGames",
+        ["wins"] = "s.Wins",
+        ["games"] = "s.GamesPlayed",
     };
 
     // Places are ranked before the search filter, so a searched player keeps their real place.
@@ -23,11 +23,11 @@ public class StatsRepository(SqlConnectionFactory db)
             FROM (
                 SELECT s.*, RANK() OVER (ORDER BY {Metrics.Pick(q.Sort, "winRate")} DESC) AS Place
                 FROM dbo.vw_PlayerOverallStats s
-                WHERE s.TotalGames >= @MinGames
+                WHERE s.GamesPlayed >= @MinGames
             ) r
             WHERE (@Search IS NULL OR r.Username LIKE '%' + @Search + '%')
             """,
-            "r.Place, r.TotalGames DESC, r.Username", q, new { q.MinGames, Search = PageQuery.Term(q.Search) });
+            "r.Place, r.GamesPlayed DESC, r.Username", q, new { q.MinGames, Search = PageQuery.Term(q.Search) });
     }
 
     public async Task<IEnumerable<PlayerOverallStats>> RecalculateAllAsync()

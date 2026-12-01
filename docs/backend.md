@@ -76,7 +76,7 @@ Responses are `application/problem+json` (`title`, `status`, `detail`, `instance
 | GET `invitations` | any (own) | `fn_GetPlayerInvitations` |
 | GET `sessions?gameId=&status=Planned\|InProgress\|Finished\|Open&playerId=&mine=&search=&sort=newest\|oldest\|upcoming\|status\|game\|players` (paged) | any | `vw_SessionSummary` (Planned = not started yet, Open = not finished) |
 | GET `sessions/{id}` (participants ordered and ranked with `place`, + `myStatus`, `canEdit`) | any | `vw_SessionSummary` + participants |
-| POST `sessions` `{gameId, invitePlayerIds[], playedAt?, notes?}` | any (becomes Editor) | `usp_CreateGameSession` |
+| POST `sessions` `{gameId, invitePlayerIds[], playedAt?, notes?}` | any (becomes Editor) | `usp_CreateSession` |
 | PUT `sessions/{id}` `{playedAt, notes}` | editor | `usp_UpdateSessionDetails` |
 | DELETE `sessions/{id}` | editor | `usp_DeleteSession` |
 | POST `sessions/{id}/invites` `{playerId}` | editor | `usp_InvitePlayer` |
@@ -86,8 +86,8 @@ Responses are `application/problem+json` (`title`, `status`, `detail`, `instance
 | PUT `sessions/{id}/participants/{playerId}/score` `{score}` | editor | `usp_SetParticipantScore` |
 | PUT `sessions/{id}/participants/{playerId}/role` `{status: Participant|Editor}` | editor | `usp_SetParticipantRole` |
 | POST `sessions/{id}/finish` / `reopen` | editor | `usp_FinishSession` / `usp_ReopenSession` |
-| POST `sessions/{id}/recalculate-winrates` | any | `usp_RecalculateWinratesForSession` (task 2.2) |
-| GET `sessions/{id}/game-winrates` | any | `fn_GetSessionGameWinrates` (per-game winrates) |
+| POST `sessions/{id}/recalculate-winrates` | any | `usp_RecalculateSessionWinRates` (task 2.2) |
+| GET `sessions/{id}/game-winrates` | any | `fn_GetSessionWinRates` (per-game winrates) |
 | GET `sessions/{id}/every-nth-score?step=2` | any | `fn_GetEveryNthPlayerScore` (task 2.3); 400 if not finished / step < 1 |
 | GET `stats/players?search=&sort=winRate\|wins\|games&minGames=` (paged leaderboard, `place` = `RANK()` by the sort metric, ranked before search) | any | `vw_PlayerOverallStats` |
 | POST `stats/recalculate-all` | Admin | `usp_RecalculateAllStats` |

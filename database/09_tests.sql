@@ -16,13 +16,13 @@ LEFT JOIN dbo.Games g ON g.GameId = dbo.fn_GetPlayerMostWonGameId(u.PlayerId)
 ORDER BY u.PlayerId;
 GO
 
-PRINT '=== 2.2 usp_RecalculateWinratesForSession (session 1) ===';
-EXEC dbo.usp_RecalculateWinratesForSession @SessionId = 1;
+PRINT '=== 2.2 usp_RecalculateSessionWinRates (session 1) ===';
+EXEC dbo.usp_RecalculateSessionWinRates @SessionId = 1;
 GO
 
 PRINT '=== 2.2 missing session -> 50001 ===';
 BEGIN TRY
-    EXEC dbo.usp_RecalculateWinratesForSession @SessionId = -1;
+    EXEC dbo.usp_RecalculateSessionWinRates @SessionId = -1;
 END TRY
 BEGIN CATCH
     SELECT ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS ErrorMessage;
@@ -58,7 +58,7 @@ BEGIN TRANSACTION;
     EXEC dbo.usp_RemoveParticipant @SessionId = 11, @PlayerId = 8;
     SELECT dbo.fn_GetSessionParticipantCount(11) AS Session11Active;
     EXEC dbo.usp_DeleteSession @SessionId = 13;
-    SELECT COUNT(*) AS Session13Exists FROM dbo.GameSessions WHERE SessionId = 13;
+    SELECT COUNT(*) AS Session13Exists FROM dbo.Sessions WHERE SessionId = 13;
 ROLLBACK TRANSACTION;
 GO
 
@@ -70,7 +70,7 @@ BEGIN TRANSACTION;
     EXEC dbo.usp_RespondToInvitation @SessionId = 13, @PlayerId = 2, @Accept = 1;
     EXEC dbo.usp_SetParticipantRole @SessionId = 13, @PlayerId = 2, @Role = 'Editor', @ActorPlayerId = 7;
     EXEC dbo.usp_LeaveSession @SessionId = 13, @PlayerId = 7;
-    SELECT PlayerId, Status FROM dbo.SessionParticipants WHERE SessionId = 13;
+    SELECT PlayerId, ParticipationStatus FROM dbo.SessionParticipants WHERE SessionId = 13;
 ROLLBACK TRANSACTION;
 GO
 
@@ -85,7 +85,7 @@ GO
 
 PRINT '=== max players (Catan = 4): too many invites -> 50013 ===';
 BEGIN TRY
-    INSERT INTO dbo.SessionParticipants (SessionId, PlayerId, Status) VALUES (13, 3, 'Invited'), (13, 4, 'Invited'), (13, 5, 'Invited');
+    INSERT INTO dbo.SessionParticipants (SessionId, PlayerId, ParticipationStatus) VALUES (13, 3, 'Invited'), (13, 4, 'Invited'), (13, 5, 'Invited');
 END TRY
 BEGIN CATCH
     SELECT ERROR_NUMBER() AS ErrorNumber, ERROR_MESSAGE() AS ErrorMessage;
@@ -107,8 +107,8 @@ SELECT u.Username,
        dbo.fn_GetPlayerWinRate(u.PlayerId, 1) AS CatanWinRate
 FROM dbo.AppUsers u;
 SELECT * FROM dbo.fn_GetPlayerHistory(2) ORDER BY PlayedAt;
-SELECT * FROM dbo.fn_GetGameLeaderboard(1) ORDER BY [Rank];
-SELECT * FROM dbo.fn_GetSessionGameWinrates(11);
+SELECT * FROM dbo.fn_GetGameLeaderboard(1) ORDER BY Place;
+SELECT * FROM dbo.fn_GetSessionWinRates(11);
 GO
 
 PRINT '=== finish flow with pending invite auto-declined and trigger recalculation (rolled back) ===';
@@ -118,10 +118,10 @@ BEGIN TRANSACTION;
     EXEC dbo.usp_SetParticipantScore @SessionId = 11, @PlayerId = 3, @Score = 90, @ActorPlayerId = 3;
     EXEC dbo.usp_SetParticipantScore @SessionId = 11, @PlayerId = 8, @Score = 101, @ActorPlayerId = 3;
     EXEC dbo.usp_FinishSession @SessionId = 11, @ActorPlayerId = 3;
-    SELECT PlayerId, Status, Score, IsWinner FROM dbo.SessionParticipants WHERE SessionId = 11;
-    SELECT * FROM dbo.fn_GetGameLeaderboard(3) ORDER BY [Rank];
+    SELECT PlayerId, ParticipationStatus, Score, IsWinner FROM dbo.SessionParticipants WHERE SessionId = 11;
+    SELECT * FROM dbo.fn_GetGameLeaderboard(3) ORDER BY Place;
     EXEC dbo.usp_ReopenSession @SessionId = 11, @ActorPlayerId = 3;
-    SELECT * FROM dbo.fn_GetGameLeaderboard(3) ORDER BY [Rank];
+    SELECT * FROM dbo.fn_GetGameLeaderboard(3) ORDER BY Place;
 ROLLBACK TRANSACTION;
 GO
 

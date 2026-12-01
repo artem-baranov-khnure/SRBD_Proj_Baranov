@@ -17,5 +17,5 @@ public class SessionSummary
     public int InvitedCount { get; set; }
     public int? TopScore { get; set; }
     public string? PlayerNames { get; set; }
-    public string? Winners { get; set; }
+    public string? WinnerNames { get; set; }
 }

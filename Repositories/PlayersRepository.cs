@@ -8,7 +8,7 @@ public class PlayersRepository(SqlConnectionFactory db)
 {
     private const string SelectPlayers =
         """
-        SELECT p.PlayerId, u.Username, u.CreatedAt, p.TotalGames, p.TotalWins, p.WinRate
+        SELECT p.PlayerId, u.Username, u.CreatedAt, p.GamesPlayed, p.Wins, p.WinRate
         FROM dbo.Players p
         JOIN dbo.AppUsers u ON u.PlayerId = p.PlayerId
         """;
@@ -16,9 +16,9 @@ public class PlayersRepository(SqlConnectionFactory db)
     private static readonly Dictionary<string, string> Sorts = new(StringComparer.OrdinalIgnoreCase)
     {
         ["name"] = "u.Username",
-        ["winRate"] = "p.WinRate DESC, p.TotalGames DESC, u.Username",
-        ["wins"] = "p.TotalWins DESC, u.Username",
-        ["games"] = "p.TotalGames DESC, u.Username",
+        ["winRate"] = "p.WinRate DESC, p.GamesPlayed DESC, u.Username",
+        ["wins"] = "p.Wins DESC, u.Username",
+        ["games"] = "p.GamesPlayed DESC, u.Username",
     };
 
     public async Task<PagedResult<Player>> GetPageAsync(PlayerQuery q)
@@ -32,7 +32,7 @@ public class PlayersRepository(SqlConnectionFactory db)
               AND p.PlayerId NOT IN @Exclude
             """,
             Sorts.Pick(q.Sort, "name"), q, new { Search = PageQuery.Term(q.Search), q.Exclude },
-            "p.PlayerId, u.Username, u.CreatedAt, p.TotalGames, p.TotalWins, p.WinRate");
+            "p.PlayerId, u.Username, u.CreatedAt, p.GamesPlayed, p.Wins, p.WinRate");
     }
 
     public async Task<Player?> GetByIdAsync(int id)

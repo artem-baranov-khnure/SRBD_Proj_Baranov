@@ -68,7 +68,7 @@ const PAGE_SIZE = 20;
                 <app-avatar [name]="s.username" [size]="28" />
                 <span class="name">{{ s.username }}</span>
                 <div class="bar"><div class="winrate-bar"><div [style.width.%]="s.winRate"></div></div></div>
-                <span class="muted cell">{{ s.totalWins }} W, {{ s.totalLosses }} L</span>
+                <span class="muted cell">{{ s.wins }} W, {{ s.losses }} L</span>
                 <span class="muted cell">{{ s.distinctGamesPlayed }} games</span>
                 <strong class="metric">{{ metric(s) }}</strong>
               </a>
@@ -124,9 +124,9 @@ export class StatsPage {
   metric(s: PlayerOverallStats) {
     switch (this.sort()) {
       case 'wins':
-        return `${s.totalWins} wins`;
+        return `${s.wins} wins`;
       case 'games':
-        return `${s.totalGames} games`;
+        return `${s.gamesPlayed} games`;
       default:
         return `${Math.round(s.winRate)}%`;
     }

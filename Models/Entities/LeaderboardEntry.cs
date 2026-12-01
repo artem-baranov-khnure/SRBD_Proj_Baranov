@@ -2,7 +2,7 @@ namespace SRBD_Proj_Baranov.Models;
 
 public class LeaderboardEntry
 {
-    public long Rank { get; set; }
+    public long Place { get; set; }
     public int PlayerId { get; set; }
     public string Username { get; set; } = "";
     public int GamesPlayed { get; set; }

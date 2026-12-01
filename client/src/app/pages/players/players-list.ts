@@ -65,8 +65,8 @@ const PAGE_SIZE = 12;
                   }
                 </div>
                 <div class="numbers">
-                  <div><strong>{{ p.totalGames }}</strong><span class="muted">games</span></div>
-                  <div><strong>{{ p.totalWins }}</strong><span class="muted">wins</span></div>
+                  <div><strong>{{ p.gamesPlayed }}</strong><span class="muted">games</span></div>
+                  <div><strong>{{ p.wins }}</strong><span class="muted">wins</span></div>
                   <div><strong>{{ p.winRate | number: '1.0-0' }}%</strong><span class="muted">win rate</span></div>
                 </div>
               </div>

@@ -32,24 +32,24 @@ Run from the repository root (`:r` paths are relative to the working directory).
 
 ## Schema
 ```
-Games 1───* GameSessions 1───* SessionParticipants *───1 Players 1───1 AppUsers
+Games 1───* Sessions 1───* SessionParticipants *───1 Players 1───1 AppUsers
   │             │ CreatedByPlayerId ─────────────────────────┘ │
   │             └ (CASCADE to participants on delete)          │
   └──────────* PlayerGameStats *───────────────────────────────┘
 ```
 | Table | Key columns |
 |---|---|
-| `Players` | PlayerId, TotalGames, TotalWins, WinRate (cached, maintained by procs) |
+| `Players` | PlayerId, GamesPlayed, Wins, WinRate (cached, maintained by procs) |
 | `Games` | GameId, Name (unique), MinPlayers, MaxPlayers, Description |
-| `GameSessions` | SessionId, GameId, CreatedByPlayerId, PlayedAt, Status (`InProgress`/`Finished`), FinishedAt (set iff Finished), Notes |
-| `SessionParticipants` | (SessionId, PlayerId), **Status**, InvitedByPlayerId, Score, IsWinner |
+| `Sessions` | SessionId, GameId, CreatedByPlayerId, PlayedAt, Status (`InProgress`/`Finished`), FinishedAt (set iff Finished), Notes |
+| `SessionParticipants` | (SessionId, PlayerId), **ParticipationStatus**, InvitedByPlayerId, Score, IsWinner |
 | `PlayerGameStats` | (PlayerId, GameId), GamesPlayed, Wins, WinRate — rows exist only when GamesPlayed > 0 |
 | `AppUsers` | UserId, Username (unique), PasswordHash (BCrypt, made by API), Role (`Admin`/`User`), PlayerId (unique, NOT NULL, cascade) |
 
 Every user is a player: `usp_RegisterUser` creates the `Players` row and the `AppUsers` row together. A player's display name is `AppUsers.Username` (there is no separate nickname); `AppUsers.CreatedAt` is the join date.
 
-### Participation status (`SessionParticipants.Status`)
-One enum per participation row (`CK_SessionParticipants_Status`):
+### Participation status (`SessionParticipants.ParticipationStatus`)
+One enum per participation row (`CK_SessionParticipants_ParticipationStatus`):
 | Value | Meaning |
 |---|---|
 | `Invited` | Invitation pending; reserves a seat; no score |
@@ -62,21 +62,28 @@ One enum per participation row (`CK_SessionParticipants_Status`):
 Flow: creator → `Editor`; invitees → `Invited` → (`Participant` | `Declined`); editors can promote/demote between `Participant` and `Editor`.
 
 ### Session status
-`GameSessions.Status` stores `InProgress` / `Finished`. `vw_SessionSummary` and `fn_GetPlayerHistory` return a derived status: an `InProgress` session whose `PlayedAt` is later than `SYSDATETIME()` (it has not started yet) is reported as **`Planned`**. `PlayedAt` holds local time (the UI sends local date-times). Planned sessions behave like in-progress ones (invites, editing, finishing).
+`Sessions.Status` stores `InProgress` / `Finished`. `vw_SessionSummary` and `fn_GetPlayerHistory` return a derived status: an `InProgress` session whose `PlayedAt` is later than `SYSDATETIME()` (it has not started yet) is reported as **`Planned`**. All timestamps (`PlayedAt`, `FinishedAt`, `AppUsers.CreatedAt`) hold server local time (`SYSDATETIME()`); the UI sends local date-times. Planned sessions behave like in-progress ones (invites, editing, finishing).
+
+### Naming
+- Tables are plural nouns; keys are `<Entity>Id`; foreign keys to a player that describe a role are `<Role>PlayerId` (`CreatedByPlayerId`, `InvitedByPlayerId`).
+- Two different enums are kept apart by name: `Sessions.Status` (session lifecycle) and `SessionParticipants.ParticipationStatus` (a player's part in it).
+- Stats use the same column names everywhere: `GamesPlayed`, `Wins`, `Losses`, `WinRate`; rank columns are called `Place`.
+- Constraints: `PK_/FK_/UQ_/CK_/DF_<Table>_<Column or meaning>`; indexes `IX_<Table>_<Columns or filter>`.
+- Code objects: `vw_` views, `fn_` functions, `usp_` procedures, `trg_<Table>_<Purpose>` triggers.
 
 WinRate values are percentages `DECIMAL(5,2)` (0–100). Only `Finished` sessions count toward stats.
 
 ## Indexes
-- `IX_GameSessions_GameId_PlayedAt` (GameId, PlayedAt DESC) INCLUDE Status — session lists by game.
-- `IX_GameSessions_Finished` filtered `Status = 'Finished'` — stats calculations.
-- `IX_GameSessions_CreatedBy` filtered `CreatedByPlayerId IS NOT NULL`.
-- `IX_SessionParticipants_PlayerId_Status` INCLUDE (Score, IsWinner) — history, winrates, "my sessions".
-- `IX_SessionParticipants_Invited` filtered `Status = 'Invited'` — a player's pending invitations.
+- `IX_Sessions_GameId_PlayedAt` (GameId, PlayedAt DESC) INCLUDE Status — session lists by game.
+- `IX_Sessions_Finished` filtered `Status = 'Finished'` — stats calculations.
+- `IX_Sessions_CreatedBy` filtered `CreatedByPlayerId IS NOT NULL`.
+- `IX_SessionParticipants_PlayerId_ParticipationStatus` INCLUDE (Score, IsWinner) — history, winrates, "my sessions".
+- `IX_SessionParticipants_Invited` filtered `ParticipationStatus = 'Invited'` — a player's pending invitations.
 - `IX_PlayerGameStats_GameId_WinRate` — leaderboard.
 
 ## Views
-- `vw_SessionSummary` — session + GameName, derived Status (see below), Min/MaxPlayers, CreatedByUsername, ParticipantCount (active), InvitedCount, TopScore, PlayerNames, Winners.
-- `vw_PlayerOverallStats` — player totals, TotalLosses, WinRate, DistinctGamesPlayed.
+- `vw_SessionSummary` — session + GameName, derived Status (see below), Min/MaxPlayers, CreatedByUsername, ParticipantCount (active), InvitedCount, TopScore, PlayerNames, WinnerNames.
+- `vw_PlayerOverallStats` — player totals, Losses, WinRate, DistinctGamesPlayed.
 
 ## Functions
 | Object | Type | Notes |
@@ -87,8 +94,8 @@ WinRate values are percentages `DECIMAL(5,2)` (0–100). Only `Finished` session
 | `fn_IsSessionEditor(@SessionId, @PlayerId)` → BIT | scalar | Used for permission checks |
 | `fn_GetPlayerHistory(@PlayerId)` | inline TVF | Sessions the player is active in, with ParticipationStatus/score/win |
 | `fn_GetPlayerInvitations(@PlayerId)` | inline TVF | Pending invitations in unfinished sessions |
-| `fn_GetGameLeaderboard(@GameId)` | inline TVF | `RANK()` by WinRate, Wins from PlayerGameStats |
-| `fn_GetSessionGameWinrates(@SessionId)` | inline TVF | **Per-game winrate** of each active player for that session's game, calculated live from finished sessions (shown on the session screen) |
+| `fn_GetGameLeaderboard(@GameId)` | inline TVF | `Place` = `RANK()` by WinRate, Wins from PlayerGameStats |
+| `fn_GetSessionWinRates(@SessionId)` | inline TVF | **Per-game winrate** of each active player for that session's game, calculated live from finished sessions (shown on the session screen) |
 | `fn_GetEveryNthPlayerScore(@SessionId, @Step)` | multi-statement TVF, **cursor** | **Task 2.3.** Active players ordered by Score DESC, PlayerId; returns positions Step, 2·Step, … Empty if not Finished or Step < 1 |
 
 ## Procedures
@@ -98,7 +105,7 @@ WinRate values are percentages `DECIMAL(5,2)` (0–100). Only `Finished` session
 |---|---|
 | `usp_RegisterUser @Username, @PasswordHash, @Role` | Creates Player + AppUser; returns the user row |
 | `usp_AssertSessionEditable @SessionId, @ActorPlayerId, @RequireInProgress = 1` | 50001 / 50020 / 50005 |
-| `usp_CreateGameSession @GameId, @CreatorPlayerId, @InvitePlayerIds ('2,3'), @PlayedAt, @Notes, @SessionId OUTPUT` | Creator = Editor, invitees = Invited; 1 + invites ≤ MaxPlayers |
+| `usp_CreateSession @GameId, @CreatedByPlayerId, @InvitePlayerIds ('2,3'), @PlayedAt, @Notes, @SessionId OUTPUT` | Creator = Editor, invitees = Invited; 1 + invites ≤ MaxPlayers |
 | `usp_UpdateSessionDetails @SessionId, @PlayedAt, @Notes, @ActorPlayerId` | Editor; allowed on finished sessions |
 | `usp_InvitePlayer @SessionId, @PlayerId, @ActorPlayerId` | Editor; new row or Declined → Invited |
 | `usp_RespondToInvitation @SessionId, @PlayerId, @Accept` | The invited player; Invited → Participant/Declined |
@@ -109,7 +116,7 @@ WinRate values are percentages `DECIMAL(5,2)` (0–100). Only `Finished` session
 | `usp_FinishSession @SessionId, @ActorPlayerId` | Editor; needs MinPlayers active + all scores; pending invites → Declined; winners = max score (ties allowed) |
 | `usp_ReopenSession @SessionId, @ActorPlayerId` | Editor; Finished → InProgress, clears winners |
 | `usp_DeleteSession @SessionId, @ActorPlayerId` | Editor; deletes (cascade) and recalculates stats of affected players |
-| `usp_RecalculateWinratesForSession @SessionId, @ReturnResult = 1` | **Task 2.2, cursor procedure.** Cursor over all rows of the session → `usp_RecalculatePlayerStats` each |
+| `usp_RecalculateSessionWinRates @SessionId, @ReturnResult = 1` | **Task 2.2, cursor procedure.** Cursor over all rows of the session → `usp_RecalculatePlayerStats` each |
 | `usp_RecalculatePlayerStats @PlayerId, @GameId` | MERGE into PlayerGameStats + refresh Players totals |
 | `usp_RecalculateAllStats` | Rebuilds all stats set-based; returns `vw_PlayerOverallStats` |
 
@@ -118,7 +125,7 @@ WinRate values are percentages `DECIMAL(5,2)` (0–100). Only `Finished` session
 |---|---|
 | `trg_SessionParticipants_PreventLastEditorRemoval` (AFTER DELETE, UPDATE) | **Task 2.4, adapted.** Error 50010 if an existing session would be left without an Editor — covers delete, leave and demotion. An editor is also a participant, so the last participant can never be removed either. Whole-session deletes are allowed (parent row already gone during cascade) |
 | `trg_SessionParticipants_MaxPlayers` (AFTER INSERT, UPDATE) | Error 50013 if non-declined rows (active + invited) > Games.MaxPlayers |
-| `trg_GameSessions_AfterStatusChange` (AFTER UPDATE) | Cursor over sessions whose Status changed → `usp_RecalculateWinratesForSession @ReturnResult = 0` |
+| `trg_Sessions_AfterStatusChange` (AFTER UPDATE) | Cursor over sessions whose Status changed → `usp_RecalculateSessionWinRates @ReturnResult = 0` |
 
 ## Custom error numbers (`THROW`)
 The API maps 50020 to HTTP 403, other 50000–50099 to 400 with the message.

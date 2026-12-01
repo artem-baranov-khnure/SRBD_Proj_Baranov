@@ -54,8 +54,8 @@ import { PlayerDialog } from './player-dialog';
         </section>
 
         <div class="stat-tiles">
-          <div class="stat"><div class="value">{{ p.totalGames }}</div><div class="label">Games played</div></div>
-          <div class="stat"><div class="value">{{ p.totalWins }}</div><div class="label">Wins</div></div>
+          <div class="stat"><div class="value">{{ p.gamesPlayed }}</div><div class="label">Games played</div></div>
+          <div class="stat"><div class="value">{{ p.wins }}</div><div class="label">Wins</div></div>
           <div class="stat"><div class="value">{{ p.winRate | number: '1.0-1' }}%</div><div class="label">Overall win rate</div></div>
           <div class="stat">
             <div class="value">

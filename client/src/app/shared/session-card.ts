@@ -17,8 +17,8 @@ import { SessionStatusChip } from './chips';
         <app-session-status [status]="s.status" />
       </div>
       <div class="muted small">{{ s.playedAt | date: 'EEE, MMM d, HH:mm' }}</div>
-      @if (s.status === 'Finished' && s.winners) {
-        <div class="winner"><strong class="trophy">{{ s.winners }}</strong> won with {{ s.topScore }}</div>
+      @if (s.status === 'Finished' && s.winnerNames) {
+        <div class="winner"><strong class="trophy">{{ s.winnerNames }}</strong> won with {{ s.topScore }}</div>
       }
       <div class="row foot">
         <app-avatar-stack [names]="names()" [size]="24" />

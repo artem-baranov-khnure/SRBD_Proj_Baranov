@@ -27,7 +27,7 @@ public class SessionsRepository(SqlConnectionFactory db)
               AND (@Status IS NULL OR s.Status = @Status OR (@Status = 'Open' AND s.Status <> 'Finished'))
               AND (@ParticipantPlayerId IS NULL OR EXISTS (
                     SELECT 1 FROM dbo.SessionParticipants sp
-                    WHERE sp.SessionId = s.SessionId AND sp.PlayerId = @ParticipantPlayerId AND sp.Status <> 'Declined'))
+                    WHERE sp.SessionId = s.SessionId AND sp.PlayerId = @ParticipantPlayerId AND sp.ParticipationStatus <> 'Declined'))
               AND (@Search IS NULL
                    OR s.GameName LIKE '%' + @Search + '%'
                    OR s.PlayerNames LIKE '%' + @Search + '%'
@@ -44,16 +44,16 @@ public class SessionsRepository(SqlConnectionFactory db)
         await using var multi = await conn.QueryMultipleAsync(
             """
             SELECT * FROM dbo.vw_SessionSummary WHERE SessionId = @id;
-            SELECT sp.PlayerId, u.Username, sp.Status, sp.InvitedByPlayerId, inv.Username AS InvitedByUsername,
+            SELECT sp.PlayerId, u.Username, sp.ParticipationStatus AS Status, sp.InvitedByPlayerId, inv.Username AS InvitedByUsername,
                    sp.Score, sp.IsWinner,
-                   CASE WHEN sp.Status IN ('Participant', 'Editor')
-                        THEN RANK() OVER (PARTITION BY CASE WHEN sp.Status IN ('Participant', 'Editor') THEN 1 ELSE 0 END
+                   CASE WHEN sp.ParticipationStatus IN ('Participant', 'Editor')
+                        THEN RANK() OVER (PARTITION BY CASE WHEN sp.ParticipationStatus IN ('Participant', 'Editor') THEN 1 ELSE 0 END
                                           ORDER BY CASE WHEN sp.Score IS NULL THEN 1 ELSE 0 END, sp.Score DESC) END AS Place
             FROM dbo.SessionParticipants sp
             JOIN dbo.AppUsers u ON u.PlayerId = sp.PlayerId
             LEFT JOIN dbo.AppUsers inv ON inv.PlayerId = sp.InvitedByPlayerId
             WHERE sp.SessionId = @id
-            ORDER BY CASE sp.Status WHEN 'Editor' THEN 0 WHEN 'Participant' THEN 0 WHEN 'Invited' THEN 1 ELSE 2 END,
+            ORDER BY CASE sp.ParticipationStatus WHEN 'Editor' THEN 0 WHEN 'Participant' THEN 0 WHEN 'Invited' THEN 1 ELSE 2 END,
                      CASE WHEN sp.Score IS NULL THEN 1 ELSE 0 END, sp.Score DESC, u.Username;
             """,
             new { id });
@@ -68,11 +68,11 @@ public class SessionsRepository(SqlConnectionFactory db)
     {
         await using var conn = db.Create();
         return await conn.QuerySingleAsync<int>(
-            "dbo.usp_CreateGameSession",
+            "dbo.usp_CreateSession",
             new
             {
                 request.GameId,
-                CreatorPlayerId = creatorPlayerId,
+                CreatedByPlayerId = creatorPlayerId,
                 InvitePlayerIds = string.Join(',', request.InvitePlayerIds ?? []),
                 request.PlayedAt,
                 request.Notes
@@ -117,14 +117,14 @@ public class SessionsRepository(SqlConnectionFactory db)
     {
         await using var conn = db.Create();
         return await conn.QueryAsync<SessionWinrate>(
-            "dbo.usp_RecalculateWinratesForSession", new { SessionId = id }, commandType: CommandType.StoredProcedure);
+            "dbo.usp_RecalculateSessionWinRates", new { SessionId = id }, commandType: CommandType.StoredProcedure);
     }
 
     public async Task<IEnumerable<GameWinrate>> GetGameWinratesAsync(int id)
     {
         await using var conn = db.Create();
         return await conn.QueryAsync<GameWinrate>(
-            "SELECT * FROM dbo.fn_GetSessionGameWinrates(@id) ORDER BY WinRate DESC, Username", new { id });
+            "SELECT * FROM dbo.fn_GetSessionWinRates(@id) ORDER BY WinRate DESC, Username", new { id });
     }
 
     public async Task<IEnumerable<EveryNthScore>> GetEveryNthScoreAsync(int id, int step)

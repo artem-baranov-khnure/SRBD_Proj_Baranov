@@ -14,15 +14,15 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    IF NOT EXISTS (SELECT 1 FROM deleted WHERE Status = 'Editor')
+    IF NOT EXISTS (SELECT 1 FROM deleted WHERE ParticipationStatus = 'Editor')
         RETURN;
 
     IF EXISTS (
         SELECT 1
-        FROM (SELECT DISTINCT SessionId FROM deleted WHERE Status = 'Editor') d
-        JOIN dbo.GameSessions gs ON gs.SessionId = d.SessionId
+        FROM (SELECT DISTINCT SessionId FROM deleted WHERE ParticipationStatus = 'Editor') d
+        JOIN dbo.Sessions gs ON gs.SessionId = d.SessionId
         WHERE NOT EXISTS (SELECT 1 FROM dbo.SessionParticipants sp
-                          WHERE sp.SessionId = d.SessionId AND sp.Status = 'Editor')
+                          WHERE sp.SessionId = d.SessionId AND sp.ParticipationStatus = 'Editor')
     )
         THROW 50010, 'Cannot remove the last editor of a game session.', 1;
 END;
@@ -38,18 +38,18 @@ BEGIN
 
     IF EXISTS (
         SELECT 1
-        FROM (SELECT DISTINCT SessionId FROM inserted WHERE Status <> 'Declined') i
-        JOIN dbo.GameSessions gs ON gs.SessionId = i.SessionId
+        FROM (SELECT DISTINCT SessionId FROM inserted WHERE ParticipationStatus <> 'Declined') i
+        JOIN dbo.Sessions gs ON gs.SessionId = i.SessionId
         JOIN dbo.Games g ON g.GameId = gs.GameId
         WHERE (SELECT COUNT(*) FROM dbo.SessionParticipants sp
-               WHERE sp.SessionId = i.SessionId AND sp.Status <> 'Declined') > g.MaxPlayers
+               WHERE sp.SessionId = i.SessionId AND sp.ParticipationStatus <> 'Declined') > g.MaxPlayers
     )
         THROW 50013, 'Maximum number of players for this game exceeded.', 1;
 END;
 GO
 
-CREATE OR ALTER TRIGGER dbo.trg_GameSessions_AfterStatusChange
-ON dbo.GameSessions
+CREATE OR ALTER TRIGGER dbo.trg_Sessions_AfterStatusChange
+ON dbo.Sessions
 AFTER UPDATE
 AS
 BEGIN
@@ -71,7 +71,7 @@ BEGIN
 
     WHILE @@FETCH_STATUS = 0
     BEGIN
-        EXEC dbo.usp_RecalculateWinratesForSession @SessionId = @SessionId, @ReturnResult = 0;
+        EXEC dbo.usp_RecalculateSessionWinRates @SessionId = @SessionId, @ReturnResult = 0;
         FETCH NEXT FROM changed_cursor INTO @SessionId;
     END;
 

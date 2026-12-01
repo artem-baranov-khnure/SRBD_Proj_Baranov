@@ -117,7 +117,7 @@ Authorization: Bearer {{token}}
 GET {{host}}/api/sessions/13
 Authorization: Bearer {{token}}
 
-### Create - caller becomes Editor, others are Invited (usp_CreateGameSession)
+### Create - caller becomes Editor, others are Invited (usp_CreateSession)
 POST {{host}}/api/sessions
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -179,11 +179,11 @@ Authorization: Bearer {{token}}
 POST {{host}}/api/sessions/13/reopen
 Authorization: Bearer {{token}}
 
-### Per-game winrates of the session's players (fn_GetSessionGameWinrates)
+### Per-game winrates of the session's players (fn_GetSessionWinRates)
 GET {{host}}/api/sessions/13/game-winrates
 Authorization: Bearer {{token}}
 
-### Task 2.2 - recalculate winrates for session (usp_RecalculateWinratesForSession)
+### Task 2.2 - recalculate winrates for session (usp_RecalculateSessionWinRates)
 POST {{host}}/api/sessions/1/recalculate-winrates
 Authorization: Bearer {{token}}
 

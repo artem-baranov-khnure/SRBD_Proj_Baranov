@@ -22,7 +22,7 @@ public class GamesRepository(SqlConnectionFactory db)
                 SELECT g.GameId, g.Name, g.MinPlayers, g.MaxPlayers, g.Description,
                        COUNT(gs.SessionId) AS SessionCount, MAX(gs.PlayedAt) AS LastPlayedAt
                 FROM dbo.Games g
-                LEFT JOIN dbo.GameSessions gs ON gs.GameId = g.GameId
+                LEFT JOIN dbo.Sessions gs ON gs.GameId = g.GameId
                 GROUP BY g.GameId, g.Name, g.MinPlayers, g.MaxPlayers, g.Description
             ) g
             WHERE (@Search IS NULL OR g.Name LIKE '%' + @Search + '%' OR g.Description LIKE '%' + @Search + '%')
@@ -77,6 +77,6 @@ public class GamesRepository(SqlConnectionFactory db)
     {
         await using var conn = db.Create();
         return await conn.QueryAsync<LeaderboardEntry>(
-            "SELECT * FROM dbo.fn_GetGameLeaderboard(@id) ORDER BY [Rank], Username", new { id });
+            "SELECT * FROM dbo.fn_GetGameLeaderboard(@id) ORDER BY Place, Username", new { id });
     }
 }

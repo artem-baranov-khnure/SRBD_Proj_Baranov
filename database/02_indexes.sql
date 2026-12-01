@@ -4,27 +4,27 @@ SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
 
-DROP INDEX IF EXISTS IX_GameSessions_GameId_PlayedAt ON dbo.GameSessions;
-CREATE NONCLUSTERED INDEX IX_GameSessions_GameId_PlayedAt
-    ON dbo.GameSessions (GameId, PlayedAt DESC)
+DROP INDEX IF EXISTS IX_Sessions_GameId_PlayedAt ON dbo.Sessions;
+CREATE NONCLUSTERED INDEX IX_Sessions_GameId_PlayedAt
+    ON dbo.Sessions (GameId, PlayedAt DESC)
     INCLUDE (Status);
 GO
 
-DROP INDEX IF EXISTS IX_GameSessions_Finished ON dbo.GameSessions;
-CREATE NONCLUSTERED INDEX IX_GameSessions_Finished
-    ON dbo.GameSessions (GameId, FinishedAt)
+DROP INDEX IF EXISTS IX_Sessions_Finished ON dbo.Sessions;
+CREATE NONCLUSTERED INDEX IX_Sessions_Finished
+    ON dbo.Sessions (GameId, FinishedAt)
     WHERE Status = 'Finished';
 GO
 
-DROP INDEX IF EXISTS IX_GameSessions_CreatedBy ON dbo.GameSessions;
-CREATE NONCLUSTERED INDEX IX_GameSessions_CreatedBy
-    ON dbo.GameSessions (CreatedByPlayerId)
+DROP INDEX IF EXISTS IX_Sessions_CreatedBy ON dbo.Sessions;
+CREATE NONCLUSTERED INDEX IX_Sessions_CreatedBy
+    ON dbo.Sessions (CreatedByPlayerId)
     WHERE CreatedByPlayerId IS NOT NULL;
 GO
 
-DROP INDEX IF EXISTS IX_SessionParticipants_PlayerId_Status ON dbo.SessionParticipants;
-CREATE NONCLUSTERED INDEX IX_SessionParticipants_PlayerId_Status
-    ON dbo.SessionParticipants (PlayerId, Status)
+DROP INDEX IF EXISTS IX_SessionParticipants_PlayerId_ParticipationStatus ON dbo.SessionParticipants;
+CREATE NONCLUSTERED INDEX IX_SessionParticipants_PlayerId_ParticipationStatus
+    ON dbo.SessionParticipants (PlayerId, ParticipationStatus)
     INCLUDE (Score, IsWinner);
 GO
 
@@ -32,7 +32,7 @@ DROP INDEX IF EXISTS IX_SessionParticipants_Invited ON dbo.SessionParticipants;
 CREATE NONCLUSTERED INDEX IX_SessionParticipants_Invited
     ON dbo.SessionParticipants (PlayerId, SessionId)
     INCLUDE (InvitedByPlayerId)
-    WHERE Status = 'Invited';
+    WHERE ParticipationStatus = 'Invited';
 GO
 
 DROP INDEX IF EXISTS IX_PlayerGameStats_GameId_WinRate ON dbo.PlayerGameStats;
