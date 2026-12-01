@@ -1,0 +1,257 @@
+.back {
+  margin-bottom: 8px;
+}
+
+.wrap {
+  flex-wrap: wrap;
+}
+
+.hero {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  background: linear-gradient(135deg, var(--mat-sys-primary-container), var(--mat-sys-surface) 70%);
+
+  h1 {
+    margin: 0 8px 0 0;
+    font-size: 30px;
+  }
+}
+
+.hero-main {
+  flex: 1 1 360px;
+}
+
+.hero-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 10px;
+  font-size: 14px;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.notes {
+  margin: 12px 0 0;
+  font-style: italic;
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-top: 16px;
+  padding: 12px 16px;
+  border-radius: var(--app-radius);
+
+  &.invite {
+    background: #fff8e1;
+    border: 1px solid #ffe082;
+  }
+
+  &.muted-banner {
+    background: var(--mat-sys-surface-container);
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  &.checklist {
+    background: var(--mat-sys-surface);
+    border: 1px solid var(--mat-sys-outline-variant);
+    font-size: 14px;
+  }
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--mat-sys-on-surface-variant);
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+
+  &.ok mat-icon {
+    color: #2e7d32;
+  }
+
+  &.soft mat-icon {
+    color: #f57f17;
+  }
+}
+
+.scoreboard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.player-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+
+  &.winner {
+    border-color: var(--app-gold);
+    background: linear-gradient(90deg, #fff8e1, var(--mat-sys-surface) 60%);
+  }
+
+  &.me {
+    box-shadow: inset 4px 0 0 var(--mat-sys-primary);
+  }
+}
+
+.place {
+  width: 32px;
+  text-align: center;
+  font-family: Fredoka, Inter, sans-serif;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--mat-sys-on-surface-variant);
+
+  &.place-1 { color: var(--app-gold); }
+  &.place-2 { color: var(--app-silver); }
+  &.place-3 { color: var(--app-bronze); }
+}
+
+.who {
+  flex: 1;
+  min-width: 0;
+
+  .name {
+    font-weight: 600;
+    font-size: 16px;
+    color: inherit;
+  }
+}
+
+.winrate {
+  font-size: 13px;
+  margin-top: 4px;
+  max-width: 320px;
+
+  .winrate-bar {
+    margin-top: 4px;
+  }
+}
+
+.score {
+  display: flex;
+  align-items: center;
+}
+
+.score-input {
+  width: 72px;
+  text-align: center;
+  font-family: Fredoka, Inter, sans-serif;
+  font-size: 22px;
+  font-weight: 600;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 10px;
+  padding: 4px;
+  background: var(--mat-sys-surface-container-lowest);
+  color: inherit;
+  -moz-appearance: textfield;
+
+  &::-webkit-outer-spin-button,
+  &::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+  }
+}
+
+.score-value {
+  font-family: Fredoka, Inter, sans-serif;
+  font-size: 26px;
+  font-weight: 600;
+  min-width: 60px;
+  text-align: right;
+}
+
+.invites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.invite-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 8px;
+  border-radius: 999px;
+  background: var(--mat-sys-surface);
+  border: 1px solid var(--mat-sys-outline-variant);
+
+  &.declined {
+    opacity: 0.75;
+  }
+}
+
+.small {
+  font-size: 12px;
+}
+
+.tools {
+  display: block;
+  margin-top: 32px;
+}
+
+.tool {
+  padding: 8px 0 16px;
+
+  h3 {
+    margin: 0 0 8px;
+    font-size: 16px;
+
+    .muted {
+      font-family: Inter, sans-serif;
+      font-weight: 400;
+      font-size: 12px;
+    }
+  }
+}
+
+.step {
+  width: 90px;
+}
+
+.mini-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+  max-width: 520px;
+}
+
+@media (max-width: 600px) {
+  .winrate {
+    display: none;
+  }
+
+  .player-row {
+    gap: 8px;
+  }
+}

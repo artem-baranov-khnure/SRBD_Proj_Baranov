@@ -1,119 +1,136 @@
-import { DatePipe } from '@angular/common';
-import { Component, OnInit, inject, input, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialog } from '@angular/material/dialog';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { MatTableModule } from '@angular/material/table';
-import { Router } from '@angular/router';
-import { filter, switchMap } from 'rxjs';
+import { debounceTime, switchMap } from 'rxjs';
 import { GamesApi } from '../../api/games.api';
-import { CreateSessionRequest, Game, SessionStatus, SessionSummary } from '../../api/models';
+import { Game, SessionStatus, SessionSummary } from '../../api/models';
 import { SessionsApi } from '../../api/sessions.api';
-import { AuthService } from '../../core/auth.service';
-import { SessionCreateDialog } from './session-create-dialog';
+import { SessionCard } from '../../shared/session-card';
+import { injectNewSession } from './new-session';
+
+type SortKey = 'newest' | 'oldest' | 'game' | 'players';
 
 @Component({
   selector: 'app-sessions-list',
-  imports: [FormsModule, DatePipe, MatTableModule, MatButtonModule, MatIconModule, MatSelectModule, MatFormFieldModule],
+  imports: [
+    FormsModule,
+    MatButtonModule,
+    MatButtonToggleModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    MatIconModule,
+    SessionCard,
+  ],
   template: `
-    <div class="page-header">
-      <h1>Sessions</h1>
-      @if (auth.isAdmin()) {
-        <button mat-flat-button (click)="create()"><mat-icon>add</mat-icon> New session</button>
+    <div class="page">
+      <div class="page-header">
+        <h1>Sessions</h1>
+        <button mat-flat-button (click)="newSession(gameFilter() ?? undefined)"><mat-icon>add</mat-icon> New session</button>
+      </div>
+
+      <div class="toolbar-row">
+        <mat-form-field appearance="outline" class="search compact">
+          <mat-icon matPrefix>search</mat-icon>
+          <mat-label>Search game, player or notes</mat-label>
+          <input matInput [ngModel]="search()" (ngModelChange)="search.set($event)" />
+          @if (search()) {
+            <button matSuffix mat-icon-button (click)="search.set('')" aria-label="Clear"><mat-icon>close</mat-icon></button>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="compact">
+          <mat-label>Game</mat-label>
+          <mat-select [ngModel]="gameFilter()" (ngModelChange)="gameFilter.set($event)">
+            <mat-option [value]="null">All games</mat-option>
+            @for (g of games(); track g.gameId) { <mat-option [value]="g.gameId">{{ g.name }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="compact">
+          <mat-label>Sort by</mat-label>
+          <mat-select [ngModel]="sort()" (ngModelChange)="sort.set($event)">
+            <mat-option value="newest">Newest first</mat-option>
+            <mat-option value="oldest">Oldest first</mat-option>
+            <mat-option value="game">Game A–Z</mat-option>
+            <mat-option value="players">Most players</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+
+      <div class="toolbar-row">
+        <mat-button-toggle-group [ngModel]="mine()" (ngModelChange)="mine.set($event)" aria-label="Scope">
+          <mat-button-toggle [value]="false">Everyone's</mat-button-toggle>
+          <mat-button-toggle [value]="true">Mine</mat-button-toggle>
+        </mat-button-toggle-group>
+        <mat-button-toggle-group [ngModel]="status()" (ngModelChange)="status.set($event)" aria-label="Status">
+          <mat-button-toggle [value]="null">All</mat-button-toggle>
+          <mat-button-toggle value="InProgress">In progress</mat-button-toggle>
+          <mat-button-toggle value="Finished">Finished</mat-button-toggle>
+        </mat-button-toggle-group>
+        <span class="spacer"></span>
+        <span class="muted">{{ sorted().length }} sessions</span>
+      </div>
+
+      @if (sorted().length) {
+        <div class="grid">
+          @for (s of sorted(); track s.sessionId) { <app-session-card [session]="s" /> }
+        </div>
+      } @else {
+        <div class="empty"><mat-icon>search_off</mat-icon><p>No sessions match these filters.</p></div>
       }
     </div>
-
-    <div class="filters">
-      <mat-form-field>
-        <mat-label>Game</mat-label>
-        <mat-select [(ngModel)]="gameFilter" (selectionChange)="load()">
-          <mat-option [value]="null">All</mat-option>
-          @for (g of games(); track g.gameId) {
-            <mat-option [value]="g.gameId">{{ g.name }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>Status</mat-label>
-        <mat-select [(ngModel)]="statusFilter" (selectionChange)="load()">
-          <mat-option [value]="null">All</mat-option>
-          <mat-option value="InProgress">In progress</mat-option>
-          <mat-option value="Finished">Finished</mat-option>
-        </mat-select>
-      </mat-form-field>
-    </div>
-
-    <table mat-table [dataSource]="sessions()">
-      <ng-container matColumnDef="sessionId">
-        <th mat-header-cell *matHeaderCellDef>#</th>
-        <td mat-cell *matCellDef="let s">{{ s.sessionId }}</td>
-      </ng-container>
-      <ng-container matColumnDef="playedAt">
-        <th mat-header-cell *matHeaderCellDef>Played</th>
-        <td mat-cell *matCellDef="let s">{{ s.playedAt | date: 'medium' }}</td>
-      </ng-container>
-      <ng-container matColumnDef="gameName">
-        <th mat-header-cell *matHeaderCellDef>Game</th>
-        <td mat-cell *matCellDef="let s">{{ s.gameName }}</td>
-      </ng-container>
-      <ng-container matColumnDef="status">
-        <th mat-header-cell *matHeaderCellDef>Status</th>
-        <td mat-cell *matCellDef="let s"><span [class]="'status-' + s.status">{{ s.status }}</span></td>
-      </ng-container>
-      <ng-container matColumnDef="participantCount">
-        <th mat-header-cell *matHeaderCellDef>Players</th>
-        <td mat-cell *matCellDef="let s">{{ s.participantCount }}</td>
-      </ng-container>
-      <ng-container matColumnDef="topScore">
-        <th mat-header-cell *matHeaderCellDef>Top score</th>
-        <td mat-cell *matCellDef="let s">{{ s.topScore ?? '—' }}</td>
-      </ng-container>
-      <ng-container matColumnDef="winners">
-        <th mat-header-cell *matHeaderCellDef>Winners</th>
-        <td mat-cell *matCellDef="let s">{{ s.winners ?? '—' }}</td>
-      </ng-container>
-      <tr mat-header-row *matHeaderRowDef="columns"></tr>
-      <tr mat-row *matRowDef="let s; columns: columns" class="clickable" (click)="open(s.sessionId)"></tr>
-    </table>
   `,
 })
 export class SessionsListPage implements OnInit {
   gameId = input<string>();
 
-  protected auth = inject(AuthService);
   private api = inject(SessionsApi);
   private gamesApi = inject(GamesApi);
-  private dialog = inject(MatDialog);
-  private router = inject(Router);
+  protected newSession = injectNewSession();
 
-  sessions = signal<SessionSummary[]>([]);
   games = signal<Game[]>([]);
-  gameFilter: number | null = null;
-  statusFilter: SessionStatus | null = null;
-  columns = ['sessionId', 'playedAt', 'gameName', 'status', 'participantCount', 'topScore', 'winners'];
+  search = signal('');
+  gameFilter = signal<number | null>(null);
+  status = signal<SessionStatus | null>(null);
+  mine = signal(false);
+  sort = signal<SortKey>('newest');
+
+  private query = computed(() => ({
+    search: this.search().trim(),
+    gameId: this.gameFilter(),
+    status: this.status(),
+    mine: this.mine(),
+  }));
+
+  private sessions = toSignal(
+    toObservable(this.query).pipe(
+      debounceTime(250),
+      switchMap((q) => this.api.getAll(q)),
+    ),
+    { initialValue: [] as SessionSummary[] },
+  );
+
+  sorted = computed(() => {
+    const list = [...this.sessions()];
+    switch (this.sort()) {
+      case 'oldest':
+        return list.sort((a, b) => a.playedAt.localeCompare(b.playedAt));
+      case 'game':
+        return list.sort((a, b) => a.gameName.localeCompare(b.gameName) || b.playedAt.localeCompare(a.playedAt));
+      case 'players':
+        return list.sort((a, b) => b.participantCount - a.participantCount);
+      default:
+        return list.sort((a, b) => b.playedAt.localeCompare(a.playedAt));
+    }
+  });
 
   ngOnInit() {
-    this.gameFilter = this.gameId() ? +this.gameId()! : null;
+    if (this.gameId()) this.gameFilter.set(+this.gameId()!);
     this.gamesApi.getAll().subscribe((g) => this.games.set(g));
-    this.load();
-  }
-
-  load() {
-    this.api.getAll(this.gameFilter, this.statusFilter).subscribe((s) => this.sessions.set(s));
-  }
-
-  open(id: number) {
-    this.router.navigate(['/sessions', id]);
-  }
-
-  create() {
-    this.dialog
-      .open(SessionCreateDialog, { width: '480px' })
-      .afterClosed()
-      .pipe(filter(Boolean), switchMap((req: CreateSessionRequest) => this.api.create(req)))
-      .subscribe((s) => this.open(s.sessionId));
   }
 }
