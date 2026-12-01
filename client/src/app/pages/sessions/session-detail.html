@@ -1,93 +1,81 @@
 @if (session(); as s) {
   <div class="page">
-    <a mat-button routerLink="/sessions" class="back"><mat-icon>arrow_back</mat-icon> Sessions</a>
+    <a class="back" routerLink="/sessions">Sessions</a>
 
-    <section class="tile hero">
-      <div class="hero-main">
-        <div class="row wrap">
-          <h1><a [routerLink]="['/games', s.gameId]">{{ s.gameName }}</a></h1>
-          <app-session-status [status]="s.status" />
-          @if (s.myStatus) { <app-role-chip [status]="s.myStatus" /> }
-        </div>
+    <section class="head">
+      <div class="head-main">
+        <h1><a [routerLink]="['/games', s.gameId]">{{ s.gameName }}</a></h1>
         <div class="facts muted">
-          <span><mat-icon>event</mat-icon>{{ s.playedAt | date: 'EEEE, MMM d, y · HH:mm' }}</span>
-          <span><mat-icon>group</mat-icon>{{ active().length }}/{{ s.maxPlayers }} players (min {{ s.minPlayers }})</span>
-          @if (s.createdByNickname) { <span><mat-icon>star</mat-icon>Hosted by {{ s.createdByNickname }}</span> }
-          @if (s.finishedAt) { <span><mat-icon>flag</mat-icon>Finished {{ s.finishedAt | date: 'MMM d, HH:mm' }}</span> }
+          <app-session-status [status]="s.status" />
+          @if (s.myStatus) { <span>Your role: {{ s.myStatus }}</span> }
+          <span>{{ s.playedAt | date: 'EEEE, MMM d, y, HH:mm' }}</span>
+          <span>{{ active().length }} of {{ s.maxPlayers }} players, min {{ s.minPlayers }}</span>
+          @if (s.createdByNickname) { <span>Hosted by {{ s.createdByNickname }}</span> }
+          @if (s.finishedAt) { <span>Finished {{ s.finishedAt | date: 'MMM d, HH:mm' }}</span> }
         </div>
-        @if (s.notes) { <p class="notes">“{{ s.notes }}”</p> }
+        @if (s.notes) { <p class="notes">{{ s.notes }}</p> }
       </div>
 
-      <div class="hero-actions">
+      <div class="head-actions">
         @if (s.canEdit) {
           @if (!finished()) {
             <button mat-stroked-button (click)="openInvite()" [disabled]="seatsLeft() <= 0"
-                    [matTooltip]="seatsLeft() <= 0 ? 'No seats left' : ''">
-              <mat-icon>person_add</mat-icon> Invite
-            </button>
-            <button mat-flat-button (click)="finish()" [disabled]="!canFinish()"><mat-icon>flag</mat-icon> Finish game</button>
+                    [matTooltip]="seatsLeft() <= 0 ? 'No seats left' : ''">Invite</button>
+            <button mat-flat-button (click)="finish()" [disabled]="!canFinish()">Finish game</button>
           } @else {
-            <button mat-stroked-button (click)="reopen()"><mat-icon>undo</mat-icon> Reopen</button>
+            <button mat-stroked-button (click)="reopen()">Reopen</button>
           }
-          <button mat-icon-button [matMenuTriggerFor]="more" aria-label="More actions"><mat-icon>more_vert</mat-icon></button>
+          <button mat-icon-button [matMenuTriggerFor]="more" aria-label="More actions"><mat-icon>more_horiz</mat-icon></button>
           <mat-menu #more="matMenu">
-            <button mat-menu-item (click)="editDetails()"><mat-icon>edit</mat-icon> Edit details</button>
-            <button mat-menu-item (click)="deleteSession()"><mat-icon>delete</mat-icon> Delete session</button>
+            <button mat-menu-item (click)="editDetails()">Edit details</button>
+            <button mat-menu-item (click)="deleteSession()">Delete session</button>
           </mat-menu>
         } @else if (s.myStatus === 'Participant' && !finished()) {
-          <button mat-stroked-button (click)="leave()"><mat-icon>logout</mat-icon> Leave</button>
+          <button mat-stroked-button (click)="leave()">Leave</button>
         }
       </div>
     </section>
 
     @if (s.myStatus === 'Invited') {
-      <section class="banner invite">
-        <mat-icon>mail</mat-icon>
+      <section class="banner">
         <div><strong>{{ myRow()?.invitedByNickname ?? 'Someone' }}</strong> invited you to this game.</div>
         <span class="spacer"></span>
-        <button mat-stroked-button (click)="respond(false)">Decline</button>
-        <button mat-flat-button (click)="respond(true)"><mat-icon>check</mat-icon> Join game</button>
+        <button mat-button (click)="respond(false)">Decline</button>
+        <button mat-flat-button (click)="respond(true)">Join game</button>
       </section>
     } @else if (s.myStatus === 'Declined' && !finished()) {
-      <section class="banner muted-banner"><mat-icon>block</mat-icon> You declined this invitation.</section>
+      <section class="banner muted">You declined this invitation.</section>
     }
 
     @if (editable()) {
-      <section class="banner checklist">
-        <strong>Ready to finish?</strong>
+      <section class="checklist">
         @for (c of checklist(); track c.text) {
-          <span class="check" [class.ok]="c.ok" [class.soft]="!c.ok && c.soft">
-            <mat-icon>{{ c.ok ? 'check_circle' : c.soft ? 'info' : 'radio_button_unchecked' }}</mat-icon>{{ c.text }}
-          </span>
+          <span class="check" [class.ok]="c.ok" [class.soft]="!c.ok && c.soft">{{ c.text }}</span>
         }
       </section>
     }
 
     <h2 class="section-title">
-      <mat-icon>{{ finished() ? 'emoji_events' : 'scoreboard' }}</mat-icon>
       {{ finished() ? 'Results' : 'Scoreboard' }}
       <span class="count">{{ active().length }}</span>
     </h2>
 
-    <div class="scoreboard">
+    <div class="list scoreboard">
       @for (p of active(); track p.playerId) {
         @let place = places().get(p.playerId) ?? 0;
         @let wr = winrateFor().get(p.playerId);
-        <div class="tile player-row" [class.winner]="p.isWinner" [class.me]="isMe(p)">
-          <div [class]="'place place-' + (p.score !== null ? place : 0)">
-            @if (p.isWinner) { <mat-icon>emoji_events</mat-icon> } @else if (p.score !== null) { {{ place }} } @else { – }
-          </div>
-          <app-avatar [name]="p.nickname" [size]="44" />
+        <div class="list-row player-row" [class.winner]="p.isWinner" [class.me]="isMe(p)">
+          <div class="place">{{ p.score !== null ? place : '–' }}</div>
+          <app-avatar [name]="p.nickname" [size]="36" />
           <div class="who">
-            <div class="row">
+            <div class="row wrap">
               <a class="name" [routerLink]="['/players', p.playerId]">{{ p.nickname }}</a>
-              @if (isMe(p)) { <span class="muted">(you)</span> }
-              <app-role-chip [status]="p.status" />
+              @if (isMe(p)) { <span class="muted small">you</span> }
+              @if (p.isWinner) { <span class="pill trophy">Winner</span> }
+              @if (p.status === 'Editor') { <app-role-chip [status]="p.status" /> }
             </div>
-            <div class="winrate" [matTooltip]="'Per-game winrate in ' + s.gameName + ' (fn_GetSessionGameWinrates)'">
-              <span>{{ (wr?.winRate ?? 0) | number: '1.0-0' }}% in {{ s.gameName }}</span>
-              <span class="muted">· {{ wr?.wins ?? 0 }}/{{ wr?.gamesPlayed ?? 0 }} won</span>
-              <div class="winrate-bar"><div [style.width.%]="wr?.winRate ?? 0"></div></div>
+            <div class="winrate muted" [matTooltip]="'Per-game winrate (fn_GetSessionGameWinrates)'">
+              {{ (wr?.winRate ?? 0) | number: '1.0-0' }}% win rate in {{ s.gameName }}, {{ wr?.wins ?? 0 }} of {{ wr?.gamesPlayed ?? 0 }}
             </div>
           </div>
 
@@ -98,19 +86,18 @@
                      (blur)="saveScore(p)" (keyup.enter)="saveScore(p)" placeholder="–" [attr.aria-label]="'Score of ' + p.nickname" />
               <button mat-icon-button (click)="bump(p, 1)" aria-label="Increase score"><mat-icon>add</mat-icon></button>
             } @else {
-              <span class="score-value">{{ p.score ?? '–' }}</span>
+              <span class="score-value" [class.muted]="p.score === null">{{ p.score ?? '–' }}</span>
             }
           </div>
 
           @if (editable()) {
-            <button mat-icon-button [matMenuTriggerFor]="pm" aria-label="Player actions"><mat-icon>more_vert</mat-icon></button>
+            <button mat-icon-button [matMenuTriggerFor]="pm" aria-label="Player actions"><mat-icon>more_horiz</mat-icon></button>
             <mat-menu #pm="matMenu">
               <button mat-menu-item (click)="toggleEditor(p)" [disabled]="p.status === 'Editor' && editorCount() === 1">
-                <mat-icon>{{ p.status === 'Editor' ? 'remove_moderator' : 'add_moderator' }}</mat-icon>
                 {{ p.status === 'Editor' ? 'Make participant' : 'Make editor' }}
               </button>
               <button mat-menu-item (click)="remove(p)" [disabled]="p.status === 'Editor' && editorCount() === 1">
-                <mat-icon>person_remove</mat-icon> Remove from game
+                Remove from game
               </button>
             </mat-menu>
           }
@@ -119,24 +106,26 @@
     </div>
 
     @if (invited().length || (declined().length && s.canEdit && !finished())) {
-      <h2 class="section-title"><mat-icon>mail</mat-icon> Invitations</h2>
-      <div class="invites">
+      <h2 class="section-title">Invitations</h2>
+      <div class="list">
         @for (p of invited(); track p.playerId) {
-          <div class="invite-chip">
+          <div class="list-row">
             <app-avatar [name]="p.nickname" [size]="28" />
             <span>{{ p.nickname }}</span>
-            <span class="muted small">invited by {{ p.invitedByNickname ?? '—' }}</span>
+            <span class="muted small">invited by {{ p.invitedByNickname ?? '–' }}</span>
+            <span class="spacer"></span>
             <app-role-chip status="Invited" />
             @if (editable()) {
-              <button mat-icon-button (click)="remove(p)" aria-label="Cancel invitation"><mat-icon>close</mat-icon></button>
+              <button mat-button (click)="remove(p)">Cancel</button>
             }
           </div>
         }
         @if (s.canEdit && !finished()) {
           @for (p of declined(); track p.playerId) {
-            <div class="invite-chip declined">
+            <div class="list-row">
               <app-avatar [name]="p.nickname" [size]="28" />
               <span>{{ p.nickname }}</span>
+              <span class="spacer"></span>
               <app-role-chip status="Declined" />
               <button mat-button (click)="reinvite(p)" [disabled]="seatsLeft() <= 0">Invite again</button>
             </div>
@@ -148,24 +137,24 @@
     <mat-accordion class="tools">
       <mat-expansion-panel>
         <mat-expansion-panel-header>
-          <mat-panel-title><mat-icon>storage</mat-icon>&nbsp;Database tools</mat-panel-title>
-          <mat-panel-description>Every N-th score · recalculate winrates</mat-panel-description>
+          <mat-panel-title>Database tools</mat-panel-title>
+          <mat-panel-description>Every N-th score, recalculate winrates</mat-panel-description>
         </mat-expansion-panel-header>
 
         <div class="tool">
-          <h3>Every N-th player's score <span class="muted">fn_GetEveryNthPlayerScore (cursor)</span></h3>
+          <h3>Every N-th player's score <code>fn_GetEveryNthPlayerScore</code></h3>
           <div class="row">
             <mat-form-field appearance="outline" class="compact step">
               <mat-label>N</mat-label>
               <input matInput type="number" min="1" [(ngModel)]="step" />
             </mat-form-field>
             <button mat-stroked-button [disabled]="!finished() || step < 1" (click)="runEveryNth()">Run</button>
-            @if (!finished()) { <span class="muted">Available once the game is finished.</span> }
+            @if (!finished()) { <span class="muted small">Available once the game is finished.</span> }
           </div>
           @if (everyNth(); as rows) {
             <div class="mini-list">
               @for (r of rows; track r.playerId) {
-                <div class="row"><strong>#{{ r.position }}</strong><app-avatar [name]="r.nickname" [size]="24" />
+                <div class="row"><span class="muted">#{{ r.position }}</span><app-avatar [name]="r.nickname" [size]="24" />
                   {{ r.nickname }}<span class="spacer"></span>{{ r.score }} pts</div>
               } @empty {
                 <span class="muted">No player at that position.</span>
@@ -175,13 +164,13 @@
         </div>
 
         <div class="tool">
-          <h3>Recalculate winrates <span class="muted">usp_RecalculateWinratesForSession</span></h3>
-          <button mat-stroked-button (click)="recalculate()"><mat-icon>calculate</mat-icon> Recalculate for this session</button>
+          <h3>Recalculate winrates <code>usp_RecalculateWinratesForSession</code></h3>
+          <button mat-stroked-button (click)="recalculate()">Recalculate for this session</button>
           @if (recalculated(); as rows) {
             <div class="mini-list">
               @for (r of rows; track r.playerId) {
                 <div class="row"><app-avatar [name]="r.nickname" [size]="24" />{{ r.nickname }}<span class="spacer"></span>
-                  {{ r.winRate | number: '1.0-1' }}% in this game · {{ r.overallWinRate | number: '1.0-1' }}% overall</div>
+                  {{ r.winRate | number: '1.0-1' }}% in this game, {{ r.overallWinRate | number: '1.0-1' }}% overall</div>
               }
             </div>
           }

@@ -1,6 +1,5 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
-import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { SessionSummary } from '../api/models';
 import { AvatarStack } from './avatar';
@@ -8,7 +7,7 @@ import { SessionStatusChip } from './chips';
 
 @Component({
   selector: 'app-session-card',
-  imports: [RouterLink, DatePipe, MatIconModule, AvatarStack, SessionStatusChip],
+  imports: [RouterLink, DatePipe, AvatarStack, SessionStatusChip],
   template: `
     @let s = session();
     <a class="tile clickable card" [routerLink]="['/sessions', s.sessionId]">
@@ -17,31 +16,20 @@ import { SessionStatusChip } from './chips';
         <span class="spacer"></span>
         <app-session-status [status]="s.status" />
       </div>
-      <div class="muted meta">
-        <mat-icon>event</mat-icon>{{ s.playedAt | date: 'EEE, MMM d · HH:mm' }}
-      </div>
-      <div class="row players">
-        <app-avatar-stack [names]="names()" />
-        <span class="muted">{{ s.participantCount }}/{{ s.maxPlayers }} players</span>
-        @if (s.invitedCount > 0) {
-          <span class="pill pill-invited"><mat-icon>mail</mat-icon>{{ s.invitedCount }} invited</span>
-        }
-      </div>
+      <div class="muted small">{{ s.playedAt | date: 'EEE, MMM d, HH:mm' }}</div>
       @if (s.status === 'Finished' && s.winners) {
-        <div class="row winner"><mat-icon class="trophy">emoji_events</mat-icon><strong>{{ s.winners }}</strong>
-          <span class="muted">· {{ s.topScore }} pts</span></div>
-      } @else if (s.createdByNickname) {
-        <div class="muted small">Hosted by {{ s.createdByNickname }}</div>
+        <div class="winner"><strong class="trophy">{{ s.winners }}</strong> won with {{ s.topScore }}</div>
       }
+      <div class="row foot">
+        <app-avatar-stack [names]="names()" [size]="24" />
+        <span class="muted small">{{ s.participantCount }} of {{ s.maxPlayers }}{{ s.invitedCount > 0 ? ', ' + s.invitedCount + ' invited' : '' }}</span>
+      </div>
     </a>
   `,
   styles: `
-    .card { display: flex; flex-direction: column; gap: 10px; color: inherit; height: 100%; box-sizing: border-box; }
-    .meta { display: flex; align-items: center; gap: 6px; font-size: 13px; }
-    .meta mat-icon { font-size: 16px; width: 16px; height: 16px; }
-    .players { flex-wrap: wrap; font-size: 13px; }
+    .card { display: flex; flex-direction: column; gap: 8px; color: inherit; height: 100%; box-sizing: border-box; }
     .winner { font-size: 14px; }
-    .small { font-size: 12px; }
+    .foot { margin-top: auto; padding-top: 4px; }
   `,
 })
 export class SessionCard {

@@ -3,7 +3,6 @@ import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { GamesApi } from '../../api/games.api';
@@ -19,7 +18,7 @@ export function toLocalInput(date: Date): string {
 
 @Component({
   selector: 'app-session-create-dialog',
-  imports: [FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, MatIconModule, PlayerPicker],
+  imports: [FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, PlayerPicker],
   template: `
     <h2 mat-dialog-title>New game session</h2>
     <mat-dialog-content class="dialog-form">
@@ -41,7 +40,6 @@ export function toLocalInput(date: Date): string {
 
       @if (game(); as g) {
         <p class="muted hint">
-          <mat-icon inline>info</mat-icon>
           You join as the editor. {{ g.name }} needs {{ g.minPlayers }}–{{ g.maxPlayers }} players;
           invited players must accept before the session can be finished.
         </p>
@@ -55,7 +53,7 @@ export function toLocalInput(date: Date): string {
     <mat-dialog-actions align="end">
       <button mat-button mat-dialog-close>Cancel</button>
       <button mat-flat-button [disabled]="!gameId() || !playedAt" (click)="save()">
-        <mat-icon>add</mat-icon> Create{{ invites().length ? ' & invite ' + invites().length : '' }}
+        Create{{ invites().length ? ' & invite ' + invites().length : '' }}
       </button>
     </mat-dialog-actions>
   `,

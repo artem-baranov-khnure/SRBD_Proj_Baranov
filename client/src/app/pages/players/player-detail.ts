@@ -6,7 +6,6 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { filter, switchMap } from 'rxjs';
@@ -30,7 +29,6 @@ import { PlayerDialog } from './player-dialog';
     MatChipsModule,
     MatFormFieldModule,
     MatSelectModule,
-    MatIconModule,
     Avatar,
     RoleChip,
     SessionStatusChip,
@@ -38,16 +36,16 @@ import { PlayerDialog } from './player-dialog';
   template: `
     @if (player(); as p) {
       <div class="page">
-        <a mat-button routerLink="/players"><mat-icon>arrow_back</mat-icon> Players</a>
-        <section class="tile profile">
-          <app-avatar [name]="p.nickname" [size]="72" />
+        <a class="back" routerLink="/players">Players</a>
+        <section class="profile">
+          <app-avatar [name]="p.nickname" [size]="56" />
           <div>
             <h1>{{ p.nickname }}</h1>
-            <span class="muted">Playing since {{ p.createdAt | date: 'MMMM y' }}</span>
+            <span class="muted small">Playing since {{ p.createdAt | date: 'MMMM y' }}</span>
           </div>
           <span class="spacer"></span>
           @if (canRename()) {
-            <button mat-stroked-button (click)="rename(p)"><mat-icon>edit</mat-icon> Rename</button>
+            <button mat-stroked-button (click)="rename(p)">Rename</button>
           }
         </section>
 
@@ -56,14 +54,14 @@ import { PlayerDialog } from './player-dialog';
           <div class="stat"><div class="value">{{ p.totalWins }}</div><div class="label">Wins</div></div>
           <div class="stat"><div class="value">{{ p.winRate | number: '1.0-1' }}%</div><div class="label">Overall win rate</div></div>
           <div class="stat">
-            <div class="value small-value">
-              @if (mostWon(); as g) { <a [routerLink]="['/games', g.gameId]">{{ g.name }}</a> } @else { — }
+            <div class="value">
+              @if (mostWon(); as g) { <a [routerLink]="['/games', g.gameId]">{{ g.name }}</a> } @else { – }
             </div>
-            <div class="label">Most wins in (fn_GetPlayerMostWonGameId)</div>
+            <div class="label">Most wins in <code>fn_GetPlayerMostWonGameId</code></div>
           </div>
         </div>
 
-        <h2 class="section-title"><mat-icon>percent</mat-icon> Win rate by game <span class="muted small">fn_GetPlayerWinRate</span></h2>
+        <h2 class="section-title">Win rate by game <code>fn_GetPlayerWinRate</code></h2>
         <div class="tile">
           <mat-chip-listbox [ngModel]="selectedGame()" (ngModelChange)="selectGame($event)" aria-label="Game">
             <mat-chip-option [value]="null">All games</mat-chip-option>
@@ -77,7 +75,7 @@ import { PlayerDialog } from './player-dialog';
           </div>
         </div>
 
-        <h2 class="section-title"><mat-icon>history</mat-icon> History <span class="count">{{ filteredHistory().length }}</span></h2>
+        <h2 class="section-title">History <span class="count">{{ filteredHistory().length }}</span></h2>
         <div class="toolbar-row">
           <mat-form-field appearance="outline" class="compact">
             <mat-label>Game</mat-label>
@@ -93,37 +91,36 @@ import { PlayerDialog } from './player-dialog';
             <mat-button-toggle value="open">In progress</mat-button-toggle>
           </mat-button-toggle-group>
         </div>
-        <div class="history">
-          @for (h of filteredHistory(); track h.sessionId) {
-            <a class="tile clickable history-row" [routerLink]="['/sessions', h.sessionId]">
-              <mat-icon [class.trophy]="h.isWinner">{{ h.isWinner ? 'emoji_events' : h.status === 'Finished' ? 'sports_esports' : 'play_circle' }}</mat-icon>
-              <div class="grow">
-                <strong>{{ h.gameName }}</strong>
-                <div class="muted small">{{ h.playedAt | date: 'MMM d, y' }} · {{ h.participantCount }} players</div>
-              </div>
-              <app-role-chip [status]="h.participationStatus" />
-              <app-session-status [status]="h.status" />
-              <span class="score">{{ h.score ?? '–' }}</span>
-            </a>
-          } @empty {
-            <div class="empty"><p>No games here yet.</p></div>
-          }
-        </div>
+        @if (filteredHistory().length) {
+          <div class="list">
+            @for (h of filteredHistory(); track h.sessionId) {
+              <a class="list-row clickable history-row" [routerLink]="['/sessions', h.sessionId]">
+                <div class="grow">
+                  <strong>{{ h.gameName }}</strong>
+                  <div class="muted small">{{ h.playedAt | date: 'MMM d, y' }}, {{ h.participantCount }} players</div>
+                </div>
+                @if (h.isWinner) { <span class="pill trophy">Won</span> }
+                <app-role-chip [status]="h.participationStatus" />
+                <app-session-status [status]="h.status" />
+                <span class="score">{{ h.score ?? '–' }}</span>
+              </a>
+            }
+          </div>
+        } @else {
+          <div class="empty"><p>No games here yet.</p></div>
+        }
       </div>
     }
   `,
   styles: `
-    .profile { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
-    .profile h1 { margin: 0; font-size: 30px; }
-    .small-value { font-size: 20px !important; line-height: 34px; }
-    .small { font-size: 12px; font-weight: 400; font-family: Inter, sans-serif; }
+    .profile { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 28px; }
+    .profile h1 { margin: 0; font-size: 28px; }
     .big-rate { display: flex; align-items: center; gap: 16px; margin-top: 16px; }
-    .big-rate .value { font-family: Fredoka, sans-serif; font-size: 34px; font-weight: 600; min-width: 110px; }
-    .big-rate .winrate-bar { flex: 1; height: 10px; }
-    .history { display: flex; flex-direction: column; gap: 8px; }
-    .history-row { display: flex; align-items: center; gap: 12px; padding: 10px 16px; color: inherit; flex-wrap: wrap; }
+    .big-rate .value { font-size: 32px; font-weight: 600; min-width: 100px; }
+    .big-rate .winrate-bar { flex: 1; height: 6px; }
+    .history-row { flex-wrap: wrap; gap: 8px 16px; }
     .grow { flex: 1; min-width: 160px; }
-    .score { font-family: Fredoka, sans-serif; font-size: 22px; font-weight: 600; min-width: 48px; text-align: right; }
+    .score { font-size: 20px; font-weight: 600; min-width: 48px; text-align: right; }
   `,
 })
 export class PlayerDetailPage implements OnInit {

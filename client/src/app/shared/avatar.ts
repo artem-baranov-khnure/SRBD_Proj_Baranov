@@ -1,11 +1,19 @@
 import { Component, computed, input } from '@angular/core';
 
-const COLORS = ['#7c4dff', '#ef6c00', '#00897b', '#d81b60', '#3949ab', '#6d4c41', '#43a047', '#5e35b1', '#00838f', '#c0ca33'];
+const HUES = [150, 200, 30, 340, 260, 90, 10, 180];
 
-export function colorFor(name: string): string {
+function hueFor(name: string): number {
   let hash = 0;
   for (const ch of name) hash = (hash * 31 + ch.charCodeAt(0)) | 0;
-  return COLORS[Math.abs(hash) % COLORS.length];
+  return HUES[Math.abs(hash) % HUES.length];
+}
+
+export function colorFor(name: string): string {
+  return `hsl(${hueFor(name)} 35% 90%)`;
+}
+
+export function inkFor(name: string): string {
+  return `hsl(${hueFor(name)} 40% 28%)`;
 }
 
 @Component({
@@ -14,6 +22,7 @@ export function colorFor(name: string): string {
   host: {
     class: 'avatar',
     '[style.background]': 'color()',
+    '[style.color]': 'ink()',
     '[style.width.px]': 'size()',
     '[style.height.px]': 'size()',
     '[style.font-size.px]': 'size() * 0.42',
@@ -26,6 +35,7 @@ export class Avatar {
 
   initials = computed(() => this.name().slice(0, 2).toUpperCase());
   color = computed(() => colorFor(this.name()));
+  ink = computed(() => inkFor(this.name()));
 }
 
 @Component({

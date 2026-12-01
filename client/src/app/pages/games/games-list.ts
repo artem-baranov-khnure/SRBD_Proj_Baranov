@@ -38,13 +38,12 @@ type SortKey = 'name' | 'popular' | 'recent';
       <div class="page-header">
         <h1>Games</h1>
         @if (auth.isAdmin()) {
-          <button mat-flat-button (click)="create()"><mat-icon>add</mat-icon> Add game</button>
+          <button mat-flat-button (click)="create()">Add game</button>
         }
       </div>
 
       <div class="toolbar-row">
         <mat-form-field appearance="outline" class="search compact">
-          <mat-icon matPrefix>search</mat-icon>
           <mat-label>Search games</mat-label>
           <input matInput [ngModel]="search()" (ngModelChange)="search.set($event)" />
         </mat-form-field>
@@ -58,7 +57,7 @@ type SortKey = 'name' | 'popular' | 'recent';
         </mat-form-field>
       </div>
       <div class="toolbar-row">
-        <span class="muted">Players:</span>
+        <span class="muted small">Players</span>
         <mat-button-toggle-group [ngModel]="playerCount()" (ngModelChange)="playerCount.set($event)" aria-label="Player count">
           <mat-button-toggle [value]="null">Any</mat-button-toggle>
           @for (n of [2, 3, 4, 5, 6]; track n) {
@@ -72,44 +71,37 @@ type SortKey = 'name' | 'popular' | 'recent';
           @for (g of visible(); track g.gameId) {
             <div class="tile clickable game" (click)="open(g)">
               <div class="row">
-                <div class="game-icon" [style.background]="hue(g.name)"><mat-icon>extension</mat-icon></div>
                 <h3 class="tile-title">{{ g.name }}</h3>
                 <span class="spacer"></span>
                 @if (auth.isAdmin()) {
                   <button mat-icon-button [matMenuTriggerFor]="menu" (click)="$event.stopPropagation()" aria-label="Game actions">
-                    <mat-icon>more_vert</mat-icon>
+                    <mat-icon>more_horiz</mat-icon>
                   </button>
                   <mat-menu #menu="matMenu">
-                    <button mat-menu-item (click)="edit(g)"><mat-icon>edit</mat-icon> Edit</button>
-                    <button mat-menu-item (click)="remove(g)"><mat-icon>delete</mat-icon> Delete</button>
+                    <button mat-menu-item (click)="edit(g)">Edit</button>
+                    <button mat-menu-item (click)="remove(g)">Delete</button>
                   </mat-menu>
                 }
               </div>
               <p class="muted desc">{{ g.description || 'No description' }}</p>
-              <div class="row meta muted">
-                <mat-icon>group</mat-icon>{{ g.minPlayers }}–{{ g.maxPlayers }}
-                <mat-icon>casino</mat-icon>{{ g.sessionCount }} sessions
-                @if (g.lastPlayedAt) { <mat-icon>schedule</mat-icon>{{ g.lastPlayedAt | date: 'MMM d' }} }
+              <div class="row foot">
+                <span class="muted small">{{ g.minPlayers }}–{{ g.maxPlayers }} players, {{ g.sessionCount }} sessions{{ g.lastPlayedAt ? ', last ' + (g.lastPlayedAt | date: 'MMM d') : '' }}</span>
+                <span class="spacer"></span>
+                <button mat-button (click)="newSession(g.gameId); $event.stopPropagation()">Play</button>
               </div>
-              <button mat-stroked-button class="play" (click)="newSession(g.gameId); $event.stopPropagation()">
-                <mat-icon>play_arrow</mat-icon> Play
-              </button>
             </div>
           }
         </div>
       } @else {
-        <div class="empty"><mat-icon>search_off</mat-icon><p>No games match.</p></div>
+        <div class="empty"><p>No games match.</p></div>
       }
     </div>
   `,
   styles: `
-    .game { display: flex; flex-direction: column; gap: 8px; }
-    .game-icon { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: #fff; flex: none; }
-    .desc { margin: 0; min-height: 40px; font-size: 14px; }
-    .meta { font-size: 13px; gap: 4px; flex-wrap: wrap; }
-    .meta mat-icon { font-size: 16px; width: 16px; height: 16px; margin-left: 6px; }
-    .meta mat-icon:first-child { margin-left: 0; }
-    .play { align-self: flex-start; }
+    .game { display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; }
+    .game .row { min-height: 32px; }
+    .desc { margin: 0; font-size: 14px; flex: 1; }
+    .foot { margin-right: -8px; }
   `,
 })
 export class GamesListPage implements OnInit {
@@ -148,12 +140,6 @@ export class GamesListPage implements OnInit {
 
   load() {
     this.api.getAll().subscribe((g) => this.games.set(g));
-  }
-
-  hue(name: string) {
-    let h = 0;
-    for (const ch of name) h = (h * 17 + ch.charCodeAt(0)) % 360;
-    return `linear-gradient(135deg, hsl(${h} 70% 55%), hsl(${(h + 40) % 360} 70% 45%))`;
   }
 
   open(g: GameWithStats) {

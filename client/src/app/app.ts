@@ -2,11 +2,8 @@ import { DatePipe } from '@angular/common';
 import { Component, effect, inject } from '@angular/core';
 import { MatBadgeModule } from '@angular/material/badge';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatToolbarModule } from '@angular/material/toolbar';
-import { MatTooltipModule } from '@angular/material/tooltip';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { AuthService } from './core/auth.service';
@@ -20,13 +17,10 @@ import { Avatar } from './shared/avatar';
     RouterLink,
     RouterLinkActive,
     DatePipe,
-    MatToolbarModule,
     MatIconModule,
     MatButtonModule,
     MatBadgeModule,
     MatMenuModule,
-    MatDividerModule,
-    MatTooltipModule,
     Avatar,
   ],
   templateUrl: './app.html',

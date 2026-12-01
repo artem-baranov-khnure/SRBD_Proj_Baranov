@@ -1,48 +1,85 @@
-.toolbar {
+.topbar {
   position: sticky;
   top: 0;
   z-index: 10;
-  gap: 4px;
-  background: var(--mat-sys-surface);
-  border-bottom: 1px solid var(--mat-sys-outline-variant);
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+
+.inner {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 0 16px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-right: 16px;
-  color: var(--mat-sys-primary);
-  font-family: Fredoka, Inter, sans-serif;
   font-weight: 600;
-  font-size: 20px;
+  font-size: 17px;
+  color: var(--ink);
+  margin-right: 24px;
+  text-decoration: none;
 }
 
 .nav {
   display: flex;
-  gap: 2px;
+  gap: 20px;
+  height: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
 
-  a.active {
-    background: var(--mat-sys-secondary-container);
-    color: var(--mat-sys-on-secondary-container);
+  a {
+    display: flex;
+    align-items: center;
+    font-size: 14px;
+    color: var(--muted);
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+
+    &:hover {
+      color: var(--ink);
+    }
+
+    &.active {
+      color: var(--ink);
+      border-bottom-color: var(--felt);
+    }
   }
 }
 
 .user-button {
-  .nav-label {
-    margin-left: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 8px;
+
+  &:hover {
+    background: var(--canvas);
   }
 }
 
-@media (max-width: 960px) {
-  .nav-label,
-  .brand-text {
+@media (max-width: 720px) {
+  .brand {
     display: none;
   }
 
-  .nav a {
-    min-width: 0;
-    padding: 0 10px;
+  .nav {
+    gap: 14px;
+  }
+
+  .nav-label {
+    display: none;
   }
 }
 
@@ -55,14 +92,10 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 6px 8px 6px 16px;
-  min-width: 300px;
+  padding: 8px 8px 8px 16px;
+  min-width: 320px;
 }
 
 .invite-empty {
   padding: 8px 16px 12px;
-}
-
-.small {
-  font-size: 12px;
 }

@@ -1,7 +1,6 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
 import { Router, RouterLink } from '@angular/router';
 import { Game, Player, SessionSummary } from '../../api/models';
 import { PlayersApi } from '../../api/players.api';
@@ -13,16 +12,12 @@ import { injectNewSession } from '../sessions/new-session';
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, DatePipe, DecimalPipe, MatButtonModule, MatIconModule, SessionCard],
+  imports: [RouterLink, DatePipe, DecimalPipe, MatButtonModule, SessionCard],
   template: `
     <div class="page">
-      <div class="hero">
-        <div>
-          <h1>Hi, {{ auth.user()?.nickname }} 👋</h1>
-          <p class="muted">Ready for the next game night?</p>
-        </div>
-        <span class="spacer"></span>
-        <button mat-flat-button (click)="newSession()"><mat-icon>add</mat-icon> New session</button>
+      <div class="page-header">
+        <h1>Hi, {{ auth.user()?.nickname }}</h1>
+        <button mat-flat-button (click)="newSession()">New session</button>
       </div>
 
       @if (me(); as p) {
@@ -31,8 +26,8 @@ import { injectNewSession } from '../sessions/new-session';
           <div class="stat"><div class="value">{{ p.totalWins }}</div><div class="label">Wins</div></div>
           <div class="stat"><div class="value">{{ p.winRate | number: '1.0-1' }}%</div><div class="label">Win rate</div></div>
           <div class="stat">
-            <div class="value small-value">
-              @if (favorite(); as g) { <a [routerLink]="['/games', g.gameId]">{{ g.name }}</a> } @else { — }
+            <div class="value">
+              @if (favorite(); as g) { <a [routerLink]="['/games', g.gameId]">{{ g.name }}</a> } @else { – }
             </div>
             <div class="label">Most wins in</div>
           </div>
@@ -40,44 +35,36 @@ import { injectNewSession } from '../sessions/new-session';
       }
 
       @if (invitations.count() > 0) {
-        <h2 class="section-title"><mat-icon>mail</mat-icon> Invitations <span class="count">{{ invitations.count() }}</span></h2>
-        <div class="grid">
+        <h2 class="section-title">Invitations <span class="count">{{ invitations.count() }}</span></h2>
+        <div class="list">
           @for (inv of invitations.invitations(); track inv.sessionId) {
-            <div class="tile invite">
-              <div class="row">
-                <h3 class="tile-title">{{ inv.gameName }}</h3>
-                <span class="spacer"></span>
-                <span class="pill pill-invited"><mat-icon>mail</mat-icon>Invited</span>
+            <div class="list-row invite">
+              <div class="grow">
+                <a [routerLink]="['/sessions', inv.sessionId]"><strong>{{ inv.gameName }}</strong></a>
+                <div class="muted small">{{ inv.invitedByNickname ?? 'Someone' }} invited you,
+                  {{ inv.playedAt | date: 'EEE, MMM d, HH:mm' }}. {{ inv.participantCount }} of {{ inv.maxPlayers }} joined.</div>
               </div>
-              <div class="muted">{{ inv.invitedByNickname ?? 'Someone' }} invited you ·
-                {{ inv.playedAt | date: 'EEE, MMM d · HH:mm' }}</div>
-              <div class="muted">{{ inv.participantCount }}/{{ inv.maxPlayers }} players joined</div>
-              <div class="row actions">
-                <a mat-button [routerLink]="['/sessions', inv.sessionId]">Details</a>
-                <span class="spacer"></span>
-                <button mat-stroked-button (click)="respond(inv.sessionId, false)">Decline</button>
-                <button mat-flat-button (click)="respond(inv.sessionId, true)"><mat-icon>check</mat-icon> Join</button>
-              </div>
+              <button mat-button (click)="respond(inv.sessionId, false)">Decline</button>
+              <button mat-flat-button (click)="respond(inv.sessionId, true)">Join</button>
             </div>
           }
         </div>
       }
 
-      <h2 class="section-title"><mat-icon>play_circle</mat-icon> Your open sessions <span class="count">{{ open().length }}</span></h2>
+      <h2 class="section-title">Open sessions <span class="count">{{ open().length }}</span></h2>
       @if (open().length) {
         <div class="grid">
           @for (s of open(); track s.sessionId) { <app-session-card [session]="s" /> }
         </div>
       } @else {
         <div class="empty">
-          <mat-icon>casino</mat-icon>
-          <p>No open sessions. Start one and invite your friends!</p>
-          <button mat-stroked-button (click)="newSession()">New session</button>
+          <p>You have no open sessions.</p>
+          <button mat-stroked-button (click)="newSession()">Start a session</button>
         </div>
       }
 
-      <h2 class="section-title"><mat-icon>history</mat-icon> Recent results
-        <span class="spacer"></span><a mat-button routerLink="/sessions">All sessions</a></h2>
+      <h2 class="section-title">Recent results
+        <span class="spacer"></span><a class="small" routerLink="/sessions">All sessions</a></h2>
       @if (recent().length) {
         <div class="grid">
           @for (s of recent(); track s.sessionId) { <app-session-card [session]="s" /> }
@@ -88,12 +75,8 @@ import { injectNewSession } from '../sessions/new-session';
     </div>
   `,
   styles: `
-    .hero { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
-    .hero h1 { margin: 0; font-size: 32px; }
-    .hero p { margin: 4px 0 0; }
-    .small-value { font-size: 20px !important; line-height: 34px; }
-    .invite { display: flex; flex-direction: column; gap: 6px; border-color: #ffe082; background: #fffdf5; }
-    .actions { margin-top: 6px; }
+    .invite { flex-wrap: wrap; }
+    .grow { flex: 1; min-width: 200px; }
   `,
 })
 export class HomePage implements OnInit {

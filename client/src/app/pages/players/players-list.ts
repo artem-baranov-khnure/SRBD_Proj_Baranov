@@ -27,7 +27,6 @@ type SortKey = 'name' | 'winRate' | 'games' | 'wins';
 
       <div class="toolbar-row">
         <mat-form-field appearance="outline" class="search compact">
-          <mat-icon matPrefix>search</mat-icon>
           <mat-label>Search players</mat-label>
           <input matInput [ngModel]="search()" (ngModelChange)="search.set($event)" />
         </mat-form-field>
@@ -42,43 +41,45 @@ type SortKey = 'name' | 'winRate' | 'games' | 'wins';
         </mat-form-field>
       </div>
 
-      <div class="grid">
-        @for (p of visible(); track p.playerId) {
-          <div class="tile clickable player" (click)="open(p)">
-            <div class="row">
-              <app-avatar [name]="p.nickname" [size]="48" />
-              <div>
-                <h3 class="tile-title">{{ p.nickname }}</h3>
-                @if (p.playerId === auth.user()?.playerId) { <span class="muted">That's you</span> }
+      @if (visible().length) {
+        <div class="grid">
+          @for (p of visible(); track p.playerId) {
+            <div class="tile clickable player" (click)="open(p)">
+              <div class="row">
+                <app-avatar [name]="p.nickname" [size]="36" />
+                <div>
+                  <h3 class="tile-title">{{ p.nickname }}</h3>
+                  @if (p.playerId === auth.user()?.playerId) { <span class="muted small">You</span> }
+                </div>
+                <span class="spacer"></span>
+                @if (auth.isAdmin() && p.playerId !== auth.user()?.playerId) {
+                  <button mat-icon-button [matMenuTriggerFor]="menu" (click)="$event.stopPropagation()" aria-label="Player actions">
+                    <mat-icon>more_horiz</mat-icon>
+                  </button>
+                  <mat-menu #menu="matMenu">
+                    <button mat-menu-item (click)="remove(p)">Delete player and account</button>
+                  </mat-menu>
+                }
               </div>
-              <span class="spacer"></span>
-              @if (auth.isAdmin() && p.playerId !== auth.user()?.playerId) {
-                <button mat-icon-button [matMenuTriggerFor]="menu" (click)="$event.stopPropagation()" aria-label="Player actions">
-                  <mat-icon>more_vert</mat-icon>
-                </button>
-                <mat-menu #menu="matMenu">
-                  <button mat-menu-item (click)="remove(p)"><mat-icon>delete</mat-icon> Delete player & account</button>
-                </mat-menu>
-              }
+              <div class="numbers">
+                <div><strong>{{ p.totalGames }}</strong><span class="muted">games</span></div>
+                <div><strong>{{ p.totalWins }}</strong><span class="muted">wins</span></div>
+                <div><strong>{{ p.winRate | number: '1.0-0' }}%</strong><span class="muted">win rate</span></div>
+              </div>
             </div>
-            <div class="numbers">
-              <div><strong>{{ p.totalGames }}</strong><span class="muted">games</span></div>
-              <div><strong>{{ p.totalWins }}</strong><span class="muted">wins</span></div>
-              <div><strong>{{ p.winRate | number: '1.0-0' }}%</strong><span class="muted">win rate</span></div>
-            </div>
-            <div class="winrate-bar"><div [style.width.%]="p.winRate"></div></div>
-          </div>
-        } @empty {
-          <div class="empty"><mat-icon>search_off</mat-icon><p>No players match.</p></div>
-        }
-      </div>
+          }
+        </div>
+      } @else {
+        <div class="empty"><p>No players match.</p></div>
+      }
     </div>
   `,
   styles: `
-    .player { display: flex; flex-direction: column; gap: 12px; }
-    .numbers { display: flex; justify-content: space-between; text-align: center; }
+    .player { display: flex; flex-direction: column; gap: 14px; }
+    .player .row { min-height: 40px; }
+    .numbers { display: flex; gap: 28px; }
     .numbers div { display: flex; flex-direction: column; }
-    .numbers strong { font-family: Fredoka, sans-serif; font-size: 20px; }
+    .numbers strong { font-size: 18px; font-weight: 600; }
     .numbers .muted { font-size: 12px; }
   `,
 })

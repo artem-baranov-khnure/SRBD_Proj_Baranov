@@ -1,61 +1,50 @@
 @if (auth.isLoggedIn()) {
-  <mat-toolbar class="toolbar">
-    <a routerLink="/" class="brand">
-      <mat-icon>casino</mat-icon>
-      <span class="brand-text">Board Game Tracker</span>
-    </a>
+  <header class="topbar">
+    <div class="inner">
+      <a routerLink="/" class="brand">Board Game Tracker</a>
 
-    <nav class="nav">
-      @for (link of links; track link.path) {
-        <a mat-button [routerLink]="link.path" routerLinkActive="active"
-           [routerLinkActiveOptions]="{ exact: link.exact }" [matTooltip]="link.label">
-          <mat-icon>{{ link.icon }}</mat-icon>
-          <span class="nav-label">{{ link.label }}</span>
-        </a>
-      }
-      @if (auth.isAdmin()) {
-        <a mat-button routerLink="/users" routerLinkActive="active" matTooltip="Users">
-          <mat-icon>admin_panel_settings</mat-icon>
-          <span class="nav-label">Users</span>
-        </a>
-      }
-    </nav>
+      <nav class="nav">
+        @for (link of links; track link.path) {
+          <a [routerLink]="link.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: link.exact }">{{ link.label }}</a>
+        }
+        @if (auth.isAdmin()) {
+          <a routerLink="/users" routerLinkActive="active">Users</a>
+        }
+      </nav>
 
-    <span class="spacer"></span>
+      <span class="spacer"></span>
 
-    <button mat-icon-button [matMenuTriggerFor]="inviteMenu" aria-label="Invitations"
-            [matBadge]="invitations.count() || null" matBadgeColor="warn" matBadgeSize="medium" matBadgeOverlap>
-      <mat-icon>notifications</mat-icon>
-    </button>
-    <mat-menu #inviteMenu="matMenu" xPosition="before" class="invite-menu">
-      <div class="menu-title">Invitations</div>
-      @for (inv of invitations.invitations(); track inv.sessionId) {
-        <div class="invite-item" (click)="$event.stopPropagation()">
-          <div>
-            <strong>{{ inv.gameName }}</strong>
-            <div class="muted small">from {{ inv.invitedByNickname ?? 'someone' }} · {{ inv.playedAt | date: 'MMM d, HH:mm' }}</div>
+      <button mat-icon-button [matMenuTriggerFor]="inviteMenu" aria-label="Invitations"
+              [matBadge]="invitations.count() || null" matBadgeSize="small" matBadgeOverlap>
+        <mat-icon>notifications_none</mat-icon>
+      </button>
+      <mat-menu #inviteMenu="matMenu" xPosition="before" class="invite-menu">
+        <div class="menu-title">Invitations</div>
+        @for (inv of invitations.invitations(); track inv.sessionId) {
+          <div class="invite-item" (click)="$event.stopPropagation()">
+            <div>
+              <strong>{{ inv.gameName }}</strong>
+              <div class="muted small">from {{ inv.invitedByNickname ?? 'someone' }}, {{ inv.playedAt | date: 'MMM d, HH:mm' }}</div>
+            </div>
+            <span class="spacer"></span>
+            <button mat-button (click)="respond(inv.sessionId, false)">Decline</button>
+            <button mat-flat-button (click)="respond(inv.sessionId, true)">Join</button>
           </div>
-          <span class="spacer"></span>
-          <button mat-icon-button (click)="respond(inv.sessionId, false)" aria-label="Decline"><mat-icon>close</mat-icon></button>
-          <button mat-icon-button color="primary" (click)="respond(inv.sessionId, true)" aria-label="Accept"><mat-icon>check</mat-icon></button>
-        </div>
-      } @empty {
-        <div class="muted invite-empty">No pending invitations</div>
-      }
-    </mat-menu>
+        } @empty {
+          <div class="muted invite-empty">No pending invitations</div>
+        }
+      </mat-menu>
 
-    <button mat-button [matMenuTriggerFor]="userMenu" class="user-button">
-      <app-avatar [name]="auth.user()?.nickname ?? '?'" [size]="30" />
-      <span class="nav-label">{{ auth.user()?.nickname }}</span>
-    </button>
-    <mat-menu #userMenu="matMenu" xPosition="before">
-      <a mat-menu-item [routerLink]="['/players', auth.user()?.playerId]">
-        <mat-icon>person</mat-icon> My profile
-      </a>
-      <mat-divider />
-      <button mat-menu-item (click)="logout()"><mat-icon>logout</mat-icon> Log out</button>
-    </mat-menu>
-  </mat-toolbar>
+      <button class="user-button" [matMenuTriggerFor]="userMenu" aria-label="Account">
+        <app-avatar [name]="auth.user()?.nickname ?? '?'" [size]="28" />
+        <span class="nav-label">{{ auth.user()?.nickname }}</span>
+      </button>
+      <mat-menu #userMenu="matMenu" xPosition="before">
+        <a mat-menu-item [routerLink]="['/players', auth.user()?.playerId]">My profile</a>
+        <button mat-menu-item (click)="logout()">Log out</button>
+      </mat-menu>
+    </div>
+  </header>
 }
 
 <main>

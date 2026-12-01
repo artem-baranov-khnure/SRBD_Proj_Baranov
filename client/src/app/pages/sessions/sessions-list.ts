@@ -32,12 +32,11 @@ type SortKey = 'newest' | 'oldest' | 'game' | 'players';
     <div class="page">
       <div class="page-header">
         <h1>Sessions</h1>
-        <button mat-flat-button (click)="newSession(gameFilter() ?? undefined)"><mat-icon>add</mat-icon> New session</button>
+        <button mat-flat-button (click)="newSession(gameFilter() ?? undefined)">New session</button>
       </div>
 
       <div class="toolbar-row">
         <mat-form-field appearance="outline" class="search compact">
-          <mat-icon matPrefix>search</mat-icon>
           <mat-label>Search game, player or notes</mat-label>
           <input matInput [ngModel]="search()" (ngModelChange)="search.set($event)" />
           @if (search()) {
@@ -73,7 +72,7 @@ type SortKey = 'newest' | 'oldest' | 'game' | 'players';
           <mat-button-toggle value="Finished">Finished</mat-button-toggle>
         </mat-button-toggle-group>
         <span class="spacer"></span>
-        <span class="muted">{{ sorted().length }} sessions</span>
+        <span class="muted small">{{ sorted().length }} sessions</span>
       </div>
 
       @if (sorted().length) {
@@ -81,7 +80,7 @@ type SortKey = 'newest' | 'oldest' | 'game' | 'players';
           @for (s of sorted(); track s.sessionId) { <app-session-card [session]="s" /> }
         </div>
       } @else {
-        <div class="empty"><mat-icon>search_off</mat-icon><p>No sessions match these filters.</p></div>
+        <div class="empty"><p>No sessions match these filters.</p></div>
       }
     </div>
   `,
