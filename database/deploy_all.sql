@@ -9,4 +9,3 @@
 :r database/05_table_functions.sql
 :r database/06_procedures.sql
 :r database/07_triggers.sql
-:r database/08_seed.sql
