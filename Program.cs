@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.IdentityModel.Tokens;
@@ -21,6 +22,7 @@ public class Program
         builder.Services.AddScoped<SessionsRepository>();
         builder.Services.AddScoped<StatsRepository>();
         builder.Services.AddScoped<UsersRepository>();
+        builder.Services.AddScoped<DataSeeder>();
 
         var jwtSection = builder.Configuration.GetSection("Jwt");
         builder.Services.Configure<JwtOptions>(jwtSection);
@@ -47,7 +49,8 @@ public class Program
             .AllowAnyHeader()
             .AllowAnyMethod()));
 
-        builder.Services.AddControllers();
+        builder.Services.AddControllers()
+            .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen(c =>
         {
@@ -80,7 +83,7 @@ public class Program
         app.UseAuthorization();
         app.MapControllers();
 
-        await AdminSeeder.SeedAsync(app.Services);
+        await DataSeeder.RunAsync(app.Services);
         await app.RunAsync();
     }
 }
