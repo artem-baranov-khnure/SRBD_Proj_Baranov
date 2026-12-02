@@ -1,35 +1,30 @@
 USE BoardGameTracker;
 GO
-SET ANSI_NULLS ON;
-SET QUOTED_IDENTIFIER ON;
-GO
 
--- Task 2.4, adapted: a session must always keep at least one Editor (an editor is also a participant,
--- so the last participant can never be removed either). Covers deletes and demotions/status changes.
--- Whole-session deletes cascade here too; their parent row is already gone, so only existing sessions are checked.
-CREATE OR ALTER TRIGGER dbo.trg_SessionParticipants_PreventLastEditorRemoval
+CREATE TRIGGER dbo.trg_SessionParticipants_KeepLastEditor
 ON dbo.SessionParticipants
-AFTER DELETE, UPDATE
+AFTER UPDATE, DELETE
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    IF NOT EXISTS (SELECT 1 FROM deleted WHERE ParticipationStatus = 'Editor')
-        RETURN;
-
     IF EXISTS (
         SELECT 1
-        FROM (SELECT DISTINCT SessionId FROM deleted WHERE ParticipationStatus = 'Editor') d
-        JOIN dbo.Sessions gs ON gs.SessionId = d.SessionId
-        WHERE NOT EXISTS (SELECT 1 FROM dbo.SessionParticipants sp
-                          WHERE sp.SessionId = d.SessionId AND sp.ParticipationStatus = 'Editor')
+        FROM deleted d
+        JOIN dbo.Sessions s ON s.SessionId = d.SessionId
+        WHERE d.ParticipationStatus = 'Editor'
+          AND NOT EXISTS (
+              SELECT 1
+              FROM dbo.SessionParticipants sp
+              WHERE sp.SessionId = d.SessionId
+                AND sp.ParticipationStatus = 'Editor'
+          )
     )
         THROW 50010, 'Cannot remove the last editor of a game session.', 1;
 END;
 GO
 
--- Invited players reserve a seat; declined ones do not.
-CREATE OR ALTER TRIGGER dbo.trg_SessionParticipants_MaxPlayers
+CREATE TRIGGER dbo.trg_SessionParticipants_MaxPlayers
 ON dbo.SessionParticipants
 AFTER INSERT, UPDATE
 AS
@@ -38,44 +33,73 @@ BEGIN
 
     IF EXISTS (
         SELECT 1
-        FROM (SELECT DISTINCT SessionId FROM inserted WHERE ParticipationStatus <> 'Declined') i
-        JOIN dbo.Sessions gs ON gs.SessionId = i.SessionId
-        JOIN dbo.Games g ON g.GameId = gs.GameId
-        WHERE (SELECT COUNT(*) FROM dbo.SessionParticipants sp
-               WHERE sp.SessionId = i.SessionId AND sp.ParticipationStatus <> 'Declined') > g.MaxPlayers
+        FROM dbo.Sessions s
+        JOIN dbo.Games g ON g.GameId = s.GameId
+        WHERE s.SessionId IN (SELECT SessionId FROM inserted)
+          AND (
+              SELECT COUNT(*)
+              FROM dbo.SessionParticipants sp
+              WHERE sp.SessionId = s.SessionId
+                AND sp.ParticipationStatus <> 'Declined'
+          ) > g.MaxPlayers
     )
         THROW 50013, 'Maximum number of players for this game exceeded.', 1;
 END;
 GO
 
-CREATE OR ALTER TRIGGER dbo.trg_Sessions_AfterStatusChange
+CREATE TRIGGER dbo.trg_Sessions_RecalculateStats
 ON dbo.Sessions
 AFTER UPDATE
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    IF NOT UPDATE(Status)
+    IF NOT UPDATE(SessionStatus)
         RETURN;
 
-    DECLARE @SessionId INT;
+    DECLARE @PlayerId INT;
 
-    DECLARE changed_cursor CURSOR LOCAL FAST_FORWARD FOR
-        SELECT i.SessionId
+    DECLARE player_cursor CURSOR LOCAL FAST_FORWARD FOR
+        SELECT DISTINCT sp.PlayerId
         FROM inserted i
         JOIN deleted d ON d.SessionId = i.SessionId
-        WHERE i.Status <> d.Status;
+        JOIN dbo.SessionParticipants sp ON sp.SessionId = i.SessionId
+        WHERE i.SessionStatus <> d.SessionStatus;
 
-    OPEN changed_cursor;
-    FETCH NEXT FROM changed_cursor INTO @SessionId;
+    OPEN player_cursor;
+    FETCH NEXT FROM player_cursor INTO @PlayerId;
 
     WHILE @@FETCH_STATUS = 0
     BEGIN
-        EXEC dbo.usp_RecalculateSessionWinRates @SessionId = @SessionId, @ReturnResult = 0;
-        FETCH NEXT FROM changed_cursor INTO @SessionId;
+        EXEC dbo.usp_RecalculatePlayerStats @PlayerId = @PlayerId;
+        FETCH NEXT FROM player_cursor INTO @PlayerId;
     END;
 
-    CLOSE changed_cursor;
-    DEALLOCATE changed_cursor;
+    CLOSE player_cursor;
+    DEALLOCATE player_cursor;
+END;
+GO
+
+CREATE TRIGGER dbo.trg_Sessions_Audit
+ON dbo.Sessions
+AFTER INSERT, UPDATE, DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    INSERT INTO dbo.SessionAudit (SessionId, Operation, OldSessionStatus, NewSessionStatus, OldPlayedAt, NewPlayedAt)
+    SELECT
+        ISNULL(i.SessionId, d.SessionId),
+        CASE
+            WHEN d.SessionId IS NULL THEN 'Insert'
+            WHEN i.SessionId IS NULL THEN 'Delete'
+            ELSE 'Update'
+        END,
+        d.SessionStatus,
+        i.SessionStatus,
+        d.PlayedAt,
+        i.PlayedAt
+    FROM inserted i
+    FULL JOIN deleted d ON d.SessionId = i.SessionId;
 END;
 GO

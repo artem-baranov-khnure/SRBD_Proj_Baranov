@@ -1,5 +1,3 @@
--- SQLCMD mode, run from the repository root:
--- sqlcmd -S localhost -E -C -I -b -i database/deploy_all.sql
 :on error exit
 :r database/00_create_database.sql
 :r database/01_tables.sql

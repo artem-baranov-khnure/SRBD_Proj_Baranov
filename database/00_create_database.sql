@@ -1,3 +1,2 @@
-IF DB_ID(N'BoardGameTracker') IS NULL
-    CREATE DATABASE BoardGameTracker;
+CREATE DATABASE BoardGameTracker;
 GO

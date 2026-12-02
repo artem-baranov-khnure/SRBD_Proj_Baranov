@@ -1,148 +1,88 @@
 USE BoardGameTracker;
 GO
-SET ANSI_NULLS ON;
-SET QUOTED_IDENTIFIER ON;
-GO
 
-CREATE OR ALTER PROCEDURE dbo.usp_RegisterUser
+CREATE PROCEDURE dbo.usp_RegisterUser
     @Username     NVARCHAR(50),
     @PasswordHash NVARCHAR(200),
-    @Role         VARCHAR(20) = 'User'
+    @UserRole     VARCHAR(20) = 'User'
 AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
-    BEGIN TRANSACTION;
+    DECLARE @PlayerId INT;
 
-    INSERT INTO dbo.Players DEFAULT VALUES;
-    DECLARE @PlayerId INT = SCOPE_IDENTITY();
+    BEGIN TRY
+        BEGIN TRANSACTION;
 
-    INSERT INTO dbo.AppUsers (Username, PasswordHash, Role, PlayerId)
-    VALUES (@Username, @PasswordHash, @Role, @PlayerId);
+        INSERT INTO dbo.Players DEFAULT VALUES;
+        SET @PlayerId = SCOPE_IDENTITY();
 
-    COMMIT TRANSACTION;
+        INSERT INTO dbo.AppUsers (Username, PasswordHash, UserRole, PlayerId)
+        VALUES (@Username, @PasswordHash, @UserRole, @PlayerId);
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0
+            ROLLBACK TRANSACTION;
+
+        IF ERROR_NUMBER() IN (2601, 2627)
+            THROW 50015, 'This username is already taken.', 1;
+
+        THROW;
+    END CATCH;
 
     SELECT * FROM dbo.AppUsers WHERE PlayerId = @PlayerId;
 END;
 GO
 
--- @ActorPlayerId NULL means a trusted caller (admin / system) and skips the editor check.
-CREATE OR ALTER PROCEDURE dbo.usp_AssertSessionEditable
-    @SessionId         INT,
-    @ActorPlayerId     INT,
-    @RequireInProgress BIT = 1
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    DECLARE @Status VARCHAR(20) = (SELECT Status FROM dbo.Sessions WHERE SessionId = @SessionId);
-    IF @Status IS NULL
-        THROW 50001, 'Game session not found.', 1;
-    IF @ActorPlayerId IS NOT NULL AND dbo.fn_IsSessionEditor(@SessionId, @ActorPlayerId) = 0
-        THROW 50020, 'Only editors of this game session can do that.', 1;
-    IF @RequireInProgress = 1 AND @Status = 'Finished'
-        THROW 50005, 'Game session is finished and cannot be modified.', 1;
-END;
-GO
-
-CREATE OR ALTER PROCEDURE dbo.usp_RecalculatePlayerStats
-    @PlayerId INT,
-    @GameId   INT
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    DECLARE @Played INT, @Wins INT;
-
-    SELECT @Played = COUNT(*),
-           @Wins = ISNULL(SUM(CAST(sp.IsWinner AS INT)), 0)
-    FROM dbo.SessionParticipants sp
-    JOIN dbo.Sessions gs ON gs.SessionId = sp.SessionId
-    WHERE sp.PlayerId = @PlayerId
-      AND sp.ParticipationStatus IN ('Participant', 'Editor')
-      AND gs.GameId = @GameId
-      AND gs.Status = 'Finished';
-
-    MERGE dbo.PlayerGameStats AS t
-    USING (SELECT @PlayerId AS PlayerId, @GameId AS GameId) AS s
-       ON t.PlayerId = s.PlayerId AND t.GameId = s.GameId
-    WHEN MATCHED AND @Played = 0 THEN
-        DELETE
-    WHEN MATCHED THEN
-        UPDATE SET GamesPlayed = @Played,
-                   Wins = @Wins,
-                   WinRate = CAST(100.0 * @Wins / @Played AS DECIMAL(5,2))
-    WHEN NOT MATCHED AND @Played > 0 THEN
-        INSERT (PlayerId, GameId, GamesPlayed, Wins, WinRate)
-        VALUES (@PlayerId, @GameId, @Played, @Wins, CAST(100.0 * @Wins / @Played AS DECIMAL(5,2)));
-
-    UPDATE p
-    SET GamesPlayed = x.Played,
-        Wins = x.Wins,
-        WinRate = CASE WHEN x.Played = 0 THEN 0 ELSE CAST(100.0 * x.Wins / x.Played AS DECIMAL(5,2)) END
-    FROM dbo.Players p
-    CROSS APPLY (
-        SELECT COUNT(*) AS Played, ISNULL(SUM(CAST(sp.IsWinner AS INT)), 0) AS Wins
-        FROM dbo.SessionParticipants sp
-        JOIN dbo.Sessions gs ON gs.SessionId = sp.SessionId
-        WHERE sp.PlayerId = p.PlayerId
-          AND sp.ParticipationStatus IN ('Participant', 'Editor')
-          AND gs.Status = 'Finished'
-    ) x
-    WHERE p.PlayerId = @PlayerId;
-END;
-GO
-
--- Task 2.2 (cursor procedure). Every row of the session is visited, so players who left
--- or declined also get their cached stats refreshed.
-CREATE OR ALTER PROCEDURE dbo.usp_RecalculateSessionWinRates
-    @SessionId    INT,
-    @ReturnResult BIT = 1
+CREATE PROCEDURE dbo.usp_DeletePlayer
+    @PlayerId INT
 AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
-    DECLARE @GameId INT = (SELECT GameId FROM dbo.Sessions WHERE SessionId = @SessionId);
-    IF @GameId IS NULL
-        THROW 50001, 'Game session not found.', 1;
+    IF NOT EXISTS (SELECT 1 FROM dbo.Players WHERE PlayerId = @PlayerId)
+        THROW 50004, 'Player not found.', 1;
 
-    DECLARE @PlayerId INT;
+    BEGIN TRY
+        DELETE FROM dbo.Players WHERE PlayerId = @PlayerId;
+    END TRY
+    BEGIN CATCH
+        IF ERROR_NUMBER() = 547
+            THROW 50018, 'This player has taken part in game sessions and cannot be deleted.', 1;
 
-    BEGIN TRANSACTION;
-
-    DECLARE participant_cursor CURSOR LOCAL FAST_FORWARD FOR
-        SELECT PlayerId FROM dbo.SessionParticipants WHERE SessionId = @SessionId;
-
-    OPEN participant_cursor;
-    FETCH NEXT FROM participant_cursor INTO @PlayerId;
-
-    WHILE @@FETCH_STATUS = 0
-    BEGIN
-        EXEC dbo.usp_RecalculatePlayerStats @PlayerId = @PlayerId, @GameId = @GameId;
-        FETCH NEXT FROM participant_cursor INTO @PlayerId;
-    END;
-
-    CLOSE participant_cursor;
-    DEALLOCATE participant_cursor;
-
-    COMMIT TRANSACTION;
-
-    IF @ReturnResult = 1
-    SELECT sp.PlayerId, u.Username, @GameId AS GameId,
-           ISNULL(s.GamesPlayed, 0) AS GamesPlayed, ISNULL(s.Wins, 0) AS Wins,
-           ISNULL(s.WinRate, 0) AS WinRate, p.WinRate AS OverallWinRate
-    FROM dbo.SessionParticipants sp
-    JOIN dbo.Players p ON p.PlayerId = sp.PlayerId
-    JOIN dbo.AppUsers u ON u.PlayerId = sp.PlayerId
-    LEFT JOIN dbo.PlayerGameStats s ON s.PlayerId = sp.PlayerId AND s.GameId = @GameId
-    WHERE sp.SessionId = @SessionId
-      AND sp.ParticipationStatus IN ('Participant', 'Editor');
+        THROW;
+    END CATCH;
 END;
 GO
 
-CREATE OR ALTER PROCEDURE dbo.usp_RecalculateAllStats
+CREATE PROCEDURE dbo.usp_DeleteGame
+    @GameId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.Games WHERE GameId = @GameId)
+        THROW 50002, 'Game not found.', 1;
+
+    BEGIN TRY
+        DELETE FROM dbo.Games WHERE GameId = @GameId;
+    END TRY
+    BEGIN CATCH
+        IF ERROR_NUMBER() = 547
+            THROW 50017, 'This game has recorded sessions and cannot be deleted.', 1;
+
+        THROW;
+    END CATCH;
+END;
+GO
+
+CREATE PROCEDURE dbo.usp_RecalculatePlayerStats
+    @PlayerId INT = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -150,93 +90,178 @@ BEGIN
 
     BEGIN TRANSACTION;
 
-    DELETE FROM dbo.PlayerGameStats;
+    DELETE FROM dbo.PlayerGameStats
+    WHERE @PlayerId IS NULL OR PlayerId = @PlayerId;
 
     INSERT INTO dbo.PlayerGameStats (PlayerId, GameId, GamesPlayed, Wins, WinRate)
-    SELECT sp.PlayerId,
-           gs.GameId,
-           COUNT(*),
-           SUM(CAST(sp.IsWinner AS INT)),
-           CAST(100.0 * SUM(CAST(sp.IsWinner AS INT)) / COUNT(*) AS DECIMAL(5,2))
-    FROM dbo.SessionParticipants sp
-    JOIN dbo.Sessions gs ON gs.SessionId = sp.SessionId
-    WHERE gs.Status = 'Finished'
-      AND sp.ParticipationStatus IN ('Participant', 'Editor')
-    GROUP BY sp.PlayerId, gs.GameId;
+    SELECT PlayerId, GameId, GamesPlayed, Wins, WinRate
+    FROM dbo.vw_PlayerGameResults
+    WHERE @PlayerId IS NULL OR PlayerId = @PlayerId;
 
     UPDATE p
-    SET GamesPlayed = ISNULL(x.Played, 0),
-        Wins = ISNULL(x.Wins, 0),
-        WinRate = CASE WHEN ISNULL(x.Played, 0) = 0 THEN 0 ELSE CAST(100.0 * x.Wins / x.Played AS DECIMAL(5,2)) END
+    SET GamesPlayed = ISNULL(t.GamesPlayed, 0),
+        Wins        = ISNULL(t.Wins, 0),
+        WinRate     = ISNULL(CAST(100.0 * t.Wins / t.GamesPlayed AS DECIMAL(5,2)), 0)
     FROM dbo.Players p
     LEFT JOIN (
-        SELECT PlayerId, SUM(GamesPlayed) AS Played, SUM(Wins) AS Wins
+        SELECT PlayerId, SUM(GamesPlayed) AS GamesPlayed, SUM(Wins) AS Wins
         FROM dbo.PlayerGameStats
         GROUP BY PlayerId
-    ) x ON x.PlayerId = p.PlayerId;
+    ) t ON t.PlayerId = p.PlayerId
+    WHERE @PlayerId IS NULL OR p.PlayerId = @PlayerId;
 
     COMMIT TRANSACTION;
+END;
+GO
+
+CREATE PROCEDURE dbo.usp_RecalculateAllStats
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    EXEC dbo.usp_RecalculatePlayerStats @PlayerId = NULL;
 
     SELECT * FROM dbo.vw_PlayerOverallStats;
 END;
 GO
 
-CREATE OR ALTER PROCEDURE dbo.usp_CreateSession
-    @GameId          INT,
-    @CreatedByPlayerId INT,
-    @InvitePlayerIds NVARCHAR(MAX) = NULL,
-    @PlayedAt        DATETIME2(0) = NULL,
-    @Notes           NVARCHAR(500) = NULL,
-    @SessionId       INT = NULL OUTPUT
+CREATE PROCEDURE dbo.usp_RecalculateSessionWinRates
+    @SessionId INT
 AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
-    DECLARE @MaxPlayers INT = (SELECT MaxPlayers FROM dbo.Games WHERE GameId = @GameId);
-    IF @MaxPlayers IS NULL
+    IF NOT EXISTS (SELECT 1 FROM dbo.Sessions WHERE SessionId = @SessionId)
+        THROW 50001, 'Game session not found.', 1;
+
+    DECLARE @PlayerId INT;
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        DECLARE participant_cursor CURSOR LOCAL FAST_FORWARD FOR
+            SELECT PlayerId
+            FROM dbo.SessionParticipants
+            WHERE SessionId = @SessionId;
+
+        OPEN participant_cursor;
+        FETCH NEXT FROM participant_cursor INTO @PlayerId;
+
+        WHILE @@FETCH_STATUS = 0
+        BEGIN
+            EXEC dbo.usp_RecalculatePlayerStats @PlayerId = @PlayerId;
+            FETCH NEXT FROM participant_cursor INTO @PlayerId;
+        END;
+
+        CLOSE participant_cursor;
+        DEALLOCATE participant_cursor;
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0
+            ROLLBACK TRANSACTION;
+
+        THROW;
+    END CATCH;
+
+    SELECT
+        sp.PlayerId,
+        u.Username,
+        s.GameId,
+        ISNULL(pgs.GamesPlayed, 0) AS GamesPlayed,
+        ISNULL(pgs.Wins, 0) AS Wins,
+        ISNULL(pgs.WinRate, 0) AS WinRate,
+        p.WinRate AS OverallWinRate
+    FROM dbo.SessionParticipants sp
+    JOIN dbo.Sessions s ON s.SessionId = sp.SessionId
+    JOIN dbo.Players p ON p.PlayerId = sp.PlayerId
+    JOIN dbo.AppUsers u ON u.PlayerId = sp.PlayerId
+    LEFT JOIN dbo.PlayerGameStats pgs ON pgs.PlayerId = sp.PlayerId AND pgs.GameId = s.GameId
+    WHERE sp.SessionId = @SessionId
+      AND sp.ParticipationStatus IN ('Participant', 'Editor');
+END;
+GO
+
+CREATE PROCEDURE dbo.usp_AssertSessionEditable
+    @SessionId         INT,
+    @ActorPlayerId     INT = NULL,
+    @RequireInProgress BIT = 1
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    DECLARE @SessionStatus VARCHAR(20) = (SELECT SessionStatus FROM dbo.Sessions WHERE SessionId = @SessionId);
+
+    IF @SessionStatus IS NULL
+        THROW 50001, 'Game session not found.', 1;
+
+    IF @ActorPlayerId IS NOT NULL AND dbo.fn_IsSessionEditor(@SessionId, @ActorPlayerId) = 0
+        THROW 50020, 'Only editors of this game session can do that.', 1;
+
+    IF @RequireInProgress = 1 AND @SessionStatus = 'Finished'
+        THROW 50005, 'Game session is finished and cannot be modified.', 1;
+END;
+GO
+
+CREATE PROCEDURE dbo.usp_CreateSession
+    @GameId            INT,
+    @CreatedByPlayerId INT,
+    @InvitePlayerIds   NVARCHAR(MAX) = NULL,
+    @PlayedAt          DATETIME2(0) = NULL,
+    @Notes             NVARCHAR(500) = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.Games WHERE GameId = @GameId)
         THROW 50002, 'Game not found.', 1;
-    IF NOT EXISTS (SELECT 1 FROM dbo.Players WHERE PlayerId = @CreatedByPlayerId)
-        THROW 50004, 'Player not found.', 1;
 
     DECLARE @Invites TABLE (PlayerId INT PRIMARY KEY);
+
     INSERT INTO @Invites (PlayerId)
-    SELECT DISTINCT x.PlayerId
-    FROM STRING_SPLIT(ISNULL(@InvitePlayerIds, N''), N',')
-    CROSS APPLY (SELECT TRY_CAST(NULLIF(LTRIM(RTRIM(value)), N'') AS INT) AS PlayerId) x
-    WHERE x.PlayerId IS NOT NULL
-      AND x.PlayerId <> @CreatedByPlayerId;
+    SELECT DISTINCT CAST(value AS INT)
+    FROM STRING_SPLIT(@InvitePlayerIds, ',')
+    WHERE value <> ''
+      AND CAST(value AS INT) <> @CreatedByPlayerId;
 
-    DECLARE @Count INT = 1 + (SELECT COUNT(*) FROM @Invites);
-    IF @Count > @MaxPlayers
-    BEGIN
-        DECLARE @Msg NVARCHAR(200) = CONCAT(N'This game allows at most ', @MaxPlayers, N' players (you + ', @Count - 1, N' invites).');
-        THROW 50003, @Msg, 1;
-    END;
+    IF NOT EXISTS (SELECT 1 FROM dbo.Players WHERE PlayerId = @CreatedByPlayerId)
+       OR EXISTS (SELECT 1 FROM @Invites i WHERE NOT EXISTS (SELECT 1 FROM dbo.Players p WHERE p.PlayerId = i.PlayerId))
+        THROW 50004, 'Player not found.', 1;
 
-    IF EXISTS (SELECT 1 FROM @Invites x WHERE NOT EXISTS (SELECT 1 FROM dbo.Players p WHERE p.PlayerId = x.PlayerId))
-        THROW 50004, 'One or more invited players not found.', 1;
+    DECLARE @SessionId INT;
 
-    BEGIN TRANSACTION;
+    BEGIN TRY
+        BEGIN TRANSACTION;
 
-    INSERT INTO dbo.Sessions (GameId, CreatedByPlayerId, PlayedAt, Notes)
-    VALUES (@GameId, @CreatedByPlayerId, ISNULL(@PlayedAt, SYSUTCDATETIME()), @Notes);
+        INSERT INTO dbo.Sessions (GameId, CreatedByPlayerId, PlayedAt, Notes)
+        VALUES (@GameId, @CreatedByPlayerId, ISNULL(@PlayedAt, SYSUTCDATETIME()), @Notes);
 
-    SET @SessionId = SCOPE_IDENTITY();
+        SET @SessionId = SCOPE_IDENTITY();
 
-    INSERT INTO dbo.SessionParticipants (SessionId, PlayerId, ParticipationStatus)
-    VALUES (@SessionId, @CreatedByPlayerId, 'Editor');
+        INSERT INTO dbo.SessionParticipants (SessionId, PlayerId, ParticipationStatus)
+        VALUES (@SessionId, @CreatedByPlayerId, 'Editor');
 
-    INSERT INTO dbo.SessionParticipants (SessionId, PlayerId, ParticipationStatus, InvitedByPlayerId)
-    SELECT @SessionId, PlayerId, 'Invited', @CreatedByPlayerId FROM @Invites;
+        INSERT INTO dbo.SessionParticipants (SessionId, PlayerId, ParticipationStatus, InvitedByPlayerId)
+        SELECT @SessionId, PlayerId, 'Invited', @CreatedByPlayerId
+        FROM @Invites;
 
-    COMMIT TRANSACTION;
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0
+            ROLLBACK TRANSACTION;
+
+        THROW;
+    END CATCH;
 
     SELECT @SessionId AS SessionId;
 END;
 GO
 
-CREATE OR ALTER PROCEDURE dbo.usp_UpdateSessionDetails
+CREATE PROCEDURE dbo.usp_UpdateSessionDetails
     @SessionId     INT,
     @PlayedAt      DATETIME2(0),
     @Notes         NVARCHAR(500),
@@ -244,123 +269,139 @@ CREATE OR ALTER PROCEDURE dbo.usp_UpdateSessionDetails
 AS
 BEGIN
     SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
     EXEC dbo.usp_AssertSessionEditable @SessionId, @ActorPlayerId, @RequireInProgress = 0;
 
-    UPDATE dbo.Sessions SET PlayedAt = @PlayedAt, Notes = @Notes WHERE SessionId = @SessionId;
+    UPDATE dbo.Sessions
+    SET PlayedAt = @PlayedAt,
+        Notes = @Notes
+    WHERE SessionId = @SessionId;
 END;
 GO
 
-CREATE OR ALTER PROCEDURE dbo.usp_InvitePlayer
+CREATE PROCEDURE dbo.usp_InvitePlayer
     @SessionId     INT,
     @PlayerId      INT,
     @ActorPlayerId INT = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
     EXEC dbo.usp_AssertSessionEditable @SessionId, @ActorPlayerId;
 
     IF NOT EXISTS (SELECT 1 FROM dbo.Players WHERE PlayerId = @PlayerId)
         THROW 50004, 'Player not found.', 1;
 
-    DECLARE @Current VARCHAR(20) =
-        (SELECT ParticipationStatus FROM dbo.SessionParticipants WHERE SessionId = @SessionId AND PlayerId = @PlayerId);
+    DECLARE @ParticipationStatus VARCHAR(20) = (
+        SELECT ParticipationStatus
+        FROM dbo.SessionParticipants
+        WHERE SessionId = @SessionId AND PlayerId = @PlayerId
+    );
 
-    IF @Current IS NULL
+    IF @ParticipationStatus IS NULL
         INSERT INTO dbo.SessionParticipants (SessionId, PlayerId, ParticipationStatus, InvitedByPlayerId)
         VALUES (@SessionId, @PlayerId, 'Invited', @ActorPlayerId);
-    ELSE IF @Current = 'Declined'
+    ELSE IF @ParticipationStatus = 'Declined'
         UPDATE dbo.SessionParticipants
-        SET ParticipationStatus = 'Invited', InvitedByPlayerId = @ActorPlayerId
+        SET ParticipationStatus = 'Invited',
+            InvitedByPlayerId = @ActorPlayerId
         WHERE SessionId = @SessionId AND PlayerId = @PlayerId;
     ELSE
         THROW 50006, 'Player is already invited to or playing in this game session.', 1;
 END;
 GO
 
-CREATE OR ALTER PROCEDURE dbo.usp_RespondToInvitation
+CREATE PROCEDURE dbo.usp_RespondToInvitation
     @SessionId INT,
     @PlayerId  INT,
     @Accept    BIT
 AS
 BEGIN
     SET NOCOUNT ON;
+    SET XACT_ABORT ON;
 
-    DECLARE @Status VARCHAR(20) = (SELECT Status FROM dbo.Sessions WHERE SessionId = @SessionId);
-    IF @Status IS NULL
-        THROW 50001, 'Game session not found.', 1;
-    IF @Status = 'Finished'
-        THROW 50005, 'Game session is finished and cannot be modified.', 1;
+    EXEC dbo.usp_AssertSessionEditable @SessionId;
 
     UPDATE dbo.SessionParticipants
     SET ParticipationStatus = CASE WHEN @Accept = 1 THEN 'Participant' ELSE 'Declined' END
-    WHERE SessionId = @SessionId AND PlayerId = @PlayerId AND ParticipationStatus = 'Invited';
+    WHERE SessionId = @SessionId
+      AND PlayerId = @PlayerId
+      AND ParticipationStatus = 'Invited';
 
     IF @@ROWCOUNT = 0
         THROW 50014, 'There is no pending invitation for this player.', 1;
 END;
 GO
 
-CREATE OR ALTER PROCEDURE dbo.usp_LeaveSession
+CREATE PROCEDURE dbo.usp_LeaveSession
     @SessionId INT,
     @PlayerId  INT
 AS
 BEGIN
     SET NOCOUNT ON;
+    SET XACT_ABORT ON;
 
-    DECLARE @Status VARCHAR(20) = (SELECT Status FROM dbo.Sessions WHERE SessionId = @SessionId);
-    IF @Status IS NULL
-        THROW 50001, 'Game session not found.', 1;
-    IF @Status = 'Finished'
-        THROW 50005, 'Game session is finished and cannot be modified.', 1;
+    EXEC dbo.usp_AssertSessionEditable @SessionId;
 
     DELETE FROM dbo.SessionParticipants
-    WHERE SessionId = @SessionId AND PlayerId = @PlayerId AND ParticipationStatus IN ('Participant', 'Editor');
+    WHERE SessionId = @SessionId
+      AND PlayerId = @PlayerId
+      AND ParticipationStatus IN ('Participant', 'Editor');
 
     IF @@ROWCOUNT = 0
         THROW 50007, 'Player does not participate in this game session.', 1;
 END;
 GO
 
-CREATE OR ALTER PROCEDURE dbo.usp_RemoveParticipant
+CREATE PROCEDURE dbo.usp_RemoveParticipant
     @SessionId     INT,
     @PlayerId      INT,
     @ActorPlayerId INT = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
     EXEC dbo.usp_AssertSessionEditable @SessionId, @ActorPlayerId;
 
     DELETE FROM dbo.SessionParticipants
-    WHERE SessionId = @SessionId AND PlayerId = @PlayerId;
+    WHERE SessionId = @SessionId
+      AND PlayerId = @PlayerId;
 
     IF @@ROWCOUNT = 0
         THROW 50007, 'Player does not participate in this game session.', 1;
 END;
 GO
 
-CREATE OR ALTER PROCEDURE dbo.usp_SetParticipantRole
-    @SessionId     INT,
-    @PlayerId      INT,
-    @Role          VARCHAR(20),
-    @ActorPlayerId INT = NULL
+CREATE PROCEDURE dbo.usp_SetParticipationStatus
+    @SessionId           INT,
+    @PlayerId            INT,
+    @ParticipationStatus VARCHAR(20),
+    @ActorPlayerId       INT = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
     EXEC dbo.usp_AssertSessionEditable @SessionId, @ActorPlayerId;
 
-    IF @Role NOT IN ('Participant', 'Editor')
-        THROW 50016, 'Role must be Participant or Editor.', 1;
+    IF @ParticipationStatus NOT IN ('Participant', 'Editor')
+        THROW 50016, 'A player can only be made a Participant or an Editor.', 1;
 
     UPDATE dbo.SessionParticipants
-    SET ParticipationStatus = @Role
-    WHERE SessionId = @SessionId AND PlayerId = @PlayerId AND ParticipationStatus IN ('Participant', 'Editor');
+    SET ParticipationStatus = @ParticipationStatus
+    WHERE SessionId = @SessionId
+      AND PlayerId = @PlayerId
+      AND ParticipationStatus IN ('Participant', 'Editor');
 
     IF @@ROWCOUNT = 0
         THROW 50007, 'Player does not participate in this game session.', 1;
 END;
 GO
 
-CREATE OR ALTER PROCEDURE dbo.usp_SetParticipantScore
+CREATE PROCEDURE dbo.usp_SetParticipantScore
     @SessionId     INT,
     @PlayerId      INT,
     @Score         INT,
@@ -368,115 +409,172 @@ CREATE OR ALTER PROCEDURE dbo.usp_SetParticipantScore
 AS
 BEGIN
     SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
     EXEC dbo.usp_AssertSessionEditable @SessionId, @ActorPlayerId;
 
     UPDATE dbo.SessionParticipants
     SET Score = @Score
-    WHERE SessionId = @SessionId AND PlayerId = @PlayerId AND ParticipationStatus IN ('Participant', 'Editor');
+    WHERE SessionId = @SessionId
+      AND PlayerId = @PlayerId
+      AND ParticipationStatus IN ('Participant', 'Editor');
 
     IF @@ROWCOUNT = 0
         THROW 50007, 'Player does not participate in this game session.', 1;
 END;
 GO
 
-CREATE OR ALTER PROCEDURE dbo.usp_FinishSession
+CREATE PROCEDURE dbo.usp_FinishSession
     @SessionId     INT,
     @ActorPlayerId INT = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
+
     EXEC dbo.usp_AssertSessionEditable @SessionId, @ActorPlayerId;
 
-    DECLARE @MinPlayers INT =
-        (SELECT g.MinPlayers FROM dbo.Sessions gs JOIN dbo.Games g ON g.GameId = gs.GameId WHERE gs.SessionId = @SessionId);
+    DECLARE @MinPlayers INT = (
+        SELECT g.MinPlayers
+        FROM dbo.Sessions s
+        JOIN dbo.Games g ON g.GameId = s.GameId
+        WHERE s.SessionId = @SessionId
+    );
 
     IF dbo.fn_GetSessionParticipantCount(@SessionId) < @MinPlayers
     BEGIN
-        DECLARE @Msg NVARCHAR(200) = CONCAT(N'At least ', @MinPlayers, N' players must join before the session can be finished.');
-        THROW 50008, @Msg, 1;
+        DECLARE @Message NVARCHAR(200) = CONCAT(N'At least ', @MinPlayers, N' players must join before the session can be finished.');
+        THROW 50008, @Message, 1;
     END;
-    IF EXISTS (SELECT 1 FROM dbo.SessionParticipants
-               WHERE SessionId = @SessionId AND ParticipationStatus IN ('Participant', 'Editor') AND Score IS NULL)
+
+    IF EXISTS (
+        SELECT 1
+        FROM dbo.SessionParticipants
+        WHERE SessionId = @SessionId
+          AND ParticipationStatus IN ('Participant', 'Editor')
+          AND Score IS NULL
+    )
         THROW 50011, 'All players must have a score before finishing.', 1;
 
-    BEGIN TRANSACTION;
+    DECLARE @TopScore INT = (
+        SELECT MAX(Score)
+        FROM dbo.SessionParticipants
+        WHERE SessionId = @SessionId
+          AND ParticipationStatus IN ('Participant', 'Editor')
+    );
 
-    UPDATE dbo.SessionParticipants
-    SET ParticipationStatus = 'Declined'
-    WHERE SessionId = @SessionId AND ParticipationStatus = 'Invited';
+    BEGIN TRY
+        BEGIN TRANSACTION;
 
-    UPDATE sp
-    SET IsWinner = CASE WHEN sp.Score = m.MaxScore THEN 1 ELSE 0 END
-    FROM dbo.SessionParticipants sp
-    CROSS JOIN (SELECT MAX(Score) AS MaxScore FROM dbo.SessionParticipants
-                WHERE SessionId = @SessionId AND ParticipationStatus IN ('Participant', 'Editor')) m
-    WHERE sp.SessionId = @SessionId AND sp.ParticipationStatus IN ('Participant', 'Editor');
+        UPDATE dbo.SessionParticipants
+        SET ParticipationStatus = 'Declined'
+        WHERE SessionId = @SessionId
+          AND ParticipationStatus = 'Invited';
 
-    -- Stats are recalculated by trg_Sessions_AfterStatusChange.
-    UPDATE dbo.Sessions
-    SET Status = 'Finished', FinishedAt = SYSUTCDATETIME()
-    WHERE SessionId = @SessionId;
+        UPDATE dbo.SessionParticipants
+        SET IsWinner = CASE WHEN Score = @TopScore THEN 1 ELSE 0 END
+        WHERE SessionId = @SessionId
+          AND ParticipationStatus IN ('Participant', 'Editor');
 
-    COMMIT TRANSACTION;
+        UPDATE dbo.Sessions
+        SET SessionStatus = 'Finished',
+            FinishedAt = SYSUTCDATETIME()
+        WHERE SessionId = @SessionId;
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0
+            ROLLBACK TRANSACTION;
+
+        THROW;
+    END CATCH;
 END;
 GO
 
-CREATE OR ALTER PROCEDURE dbo.usp_ReopenSession
+CREATE PROCEDURE dbo.usp_ReopenSession
     @SessionId     INT,
     @ActorPlayerId INT = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
+
     EXEC dbo.usp_AssertSessionEditable @SessionId, @ActorPlayerId, @RequireInProgress = 0;
 
-    IF NOT EXISTS (SELECT 1 FROM dbo.Sessions WHERE SessionId = @SessionId AND Status = 'Finished')
+    IF NOT EXISTS (SELECT 1 FROM dbo.Sessions WHERE SessionId = @SessionId AND SessionStatus = 'Finished')
         THROW 50012, 'Game session is not finished.', 1;
 
-    BEGIN TRANSACTION;
+    BEGIN TRY
+        BEGIN TRANSACTION;
 
-    UPDATE dbo.SessionParticipants SET IsWinner = 0 WHERE SessionId = @SessionId;
+        UPDATE dbo.SessionParticipants
+        SET IsWinner = 0
+        WHERE SessionId = @SessionId;
 
-    UPDATE dbo.Sessions
-    SET Status = 'InProgress', FinishedAt = NULL
-    WHERE SessionId = @SessionId;
+        UPDATE dbo.Sessions
+        SET SessionStatus = 'InProgress',
+            FinishedAt = NULL
+        WHERE SessionId = @SessionId;
 
-    COMMIT TRANSACTION;
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0
+            ROLLBACK TRANSACTION;
+
+        THROW;
+    END CATCH;
 END;
 GO
 
-CREATE OR ALTER PROCEDURE dbo.usp_DeleteSession
+CREATE PROCEDURE dbo.usp_DeleteSession
     @SessionId     INT,
     @ActorPlayerId INT = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
+
     EXEC dbo.usp_AssertSessionEditable @SessionId, @ActorPlayerId, @RequireInProgress = 0;
 
-    DECLARE @GameId INT, @Status VARCHAR(20);
-    SELECT @GameId = GameId, @Status = Status FROM dbo.Sessions WHERE SessionId = @SessionId;
+    DECLARE @Players TABLE (PlayerId INT PRIMARY KEY);
 
-    DECLARE @Affected TABLE (PlayerId INT PRIMARY KEY);
-    INSERT INTO @Affected
-    SELECT PlayerId FROM dbo.SessionParticipants
-    WHERE SessionId = @SessionId AND ParticipationStatus IN ('Participant', 'Editor');
+    INSERT INTO @Players (PlayerId)
+    SELECT PlayerId
+    FROM dbo.SessionParticipants
+    WHERE SessionId = @SessionId;
 
-    BEGIN TRANSACTION;
+    DECLARE @PlayerId INT;
 
-    DELETE FROM dbo.Sessions WHERE SessionId = @SessionId;
+    BEGIN TRY
+        BEGIN TRANSACTION;
 
-    IF @Status = 'Finished'
-    BEGIN
-        DECLARE @PlayerId INT = (SELECT MIN(PlayerId) FROM @Affected);
-        WHILE @PlayerId IS NOT NULL
+        DELETE FROM dbo.Sessions
+        WHERE SessionId = @SessionId;
+
+        DECLARE player_cursor CURSOR LOCAL FAST_FORWARD FOR
+            SELECT PlayerId FROM @Players;
+
+        OPEN player_cursor;
+        FETCH NEXT FROM player_cursor INTO @PlayerId;
+
+        WHILE @@FETCH_STATUS = 0
         BEGIN
-            EXEC dbo.usp_RecalculatePlayerStats @PlayerId = @PlayerId, @GameId = @GameId;
-            SET @PlayerId = (SELECT MIN(PlayerId) FROM @Affected WHERE PlayerId > @PlayerId);
+            EXEC dbo.usp_RecalculatePlayerStats @PlayerId = @PlayerId;
+            FETCH NEXT FROM player_cursor INTO @PlayerId;
         END;
-    END;
 
-    COMMIT TRANSACTION;
+        CLOSE player_cursor;
+        DEALLOCATE player_cursor;
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0
+            ROLLBACK TRANSACTION;
+
+        THROW;
+    END CATCH;
 END;
 GO

@@ -1,43 +1,60 @@
 USE BoardGameTracker;
 GO
-SET ANSI_NULLS ON;
-SET QUOTED_IDENTIFIER ON;
-GO
 
-CREATE OR ALTER VIEW dbo.vw_SessionSummary
+CREATE VIEW dbo.vw_SessionSummary
 AS
 SELECT
-    gs.SessionId,
-    gs.GameId,
+    s.SessionId,
+    s.GameId,
     g.Name AS GameName,
     g.MinPlayers,
     g.MaxPlayers,
-    gs.CreatedByPlayerId,
-    cu.Username AS CreatedByUsername,
-    gs.PlayedAt,
-    CASE WHEN gs.Status = 'InProgress' AND gs.PlayedAt > SYSUTCDATETIME() THEN 'Planned' ELSE gs.Status END AS Status,
-    gs.FinishedAt,
-    gs.Notes,
-    (SELECT COUNT(*) FROM dbo.SessionParticipants sp
-      WHERE sp.SessionId = gs.SessionId AND sp.ParticipationStatus IN ('Participant', 'Editor')) AS ParticipantCount,
-    (SELECT COUNT(*) FROM dbo.SessionParticipants sp
-      WHERE sp.SessionId = gs.SessionId AND sp.ParticipationStatus = 'Invited') AS InvitedCount,
-    (SELECT MAX(sp.Score) FROM dbo.SessionParticipants sp
-      WHERE sp.SessionId = gs.SessionId AND sp.ParticipationStatus IN ('Participant', 'Editor')) AS TopScore,
-    (SELECT STRING_AGG(u.Username, N', ') WITHIN GROUP (ORDER BY u.Username)
-       FROM dbo.SessionParticipants sp
-       JOIN dbo.AppUsers u ON u.PlayerId = sp.PlayerId
-      WHERE sp.SessionId = gs.SessionId AND sp.ParticipationStatus IN ('Participant', 'Editor')) AS PlayerNames,
-    (SELECT STRING_AGG(u.Username, N', ') WITHIN GROUP (ORDER BY u.Username)
-       FROM dbo.SessionParticipants sp
-       JOIN dbo.AppUsers u ON u.PlayerId = sp.PlayerId
-      WHERE sp.SessionId = gs.SessionId AND sp.IsWinner = 1) AS WinnerNames
-FROM dbo.Sessions gs
-JOIN dbo.Games g ON g.GameId = gs.GameId
-LEFT JOIN dbo.AppUsers cu ON cu.PlayerId = gs.CreatedByPlayerId;
+    s.CreatedByPlayerId,
+    creator.Username AS CreatedByUsername,
+    s.PlayedAt,
+    CASE WHEN s.SessionStatus = 'InProgress' AND s.PlayedAt > SYSUTCDATETIME() THEN 'Planned' ELSE s.SessionStatus END AS SessionStatus,
+    s.FinishedAt,
+    s.Notes,
+    p.ParticipantCount,
+    p.InvitedCount,
+    p.TopScore,
+    p.PlayerNames,
+    p.WinnerNames
+FROM dbo.Sessions s
+JOIN dbo.Games g ON g.GameId = s.GameId
+LEFT JOIN dbo.AppUsers creator ON creator.PlayerId = s.CreatedByPlayerId
+JOIN (
+    SELECT
+        sp.SessionId,
+        COUNT(CASE WHEN sp.ParticipationStatus IN ('Participant', 'Editor') THEN 1 END) AS ParticipantCount,
+        COUNT(CASE WHEN sp.ParticipationStatus = 'Invited' THEN 1 END) AS InvitedCount,
+        MAX(CASE WHEN sp.ParticipationStatus IN ('Participant', 'Editor') THEN sp.Score END) AS TopScore,
+        STRING_AGG(CASE WHEN sp.ParticipationStatus IN ('Participant', 'Editor') THEN u.Username END, N', ')
+            WITHIN GROUP (ORDER BY u.Username) AS PlayerNames,
+        STRING_AGG(CASE WHEN sp.IsWinner = 1 THEN u.Username END, N', ')
+            WITHIN GROUP (ORDER BY u.Username) AS WinnerNames
+    FROM dbo.SessionParticipants sp
+    JOIN dbo.AppUsers u ON u.PlayerId = sp.PlayerId
+    GROUP BY sp.SessionId
+) p ON p.SessionId = s.SessionId;
 GO
 
-CREATE OR ALTER VIEW dbo.vw_PlayerOverallStats
+CREATE VIEW dbo.vw_PlayerGameResults
+AS
+SELECT
+    sp.PlayerId,
+    s.GameId,
+    COUNT(*) AS GamesPlayed,
+    SUM(CAST(sp.IsWinner AS INT)) AS Wins,
+    CAST(100.0 * SUM(CAST(sp.IsWinner AS INT)) / COUNT(*) AS DECIMAL(5,2)) AS WinRate
+FROM dbo.SessionParticipants sp
+JOIN dbo.Sessions s ON s.SessionId = sp.SessionId
+WHERE s.SessionStatus = 'Finished'
+  AND sp.ParticipationStatus IN ('Participant', 'Editor')
+GROUP BY sp.PlayerId, s.GameId;
+GO
+
+CREATE VIEW dbo.vw_PlayerOverallStats
 AS
 SELECT
     p.PlayerId,
@@ -47,7 +64,7 @@ SELECT
     p.Wins,
     p.GamesPlayed - p.Wins AS Losses,
     p.WinRate,
-    (SELECT COUNT(*) FROM dbo.PlayerGameStats s WHERE s.PlayerId = p.PlayerId) AS DistinctGamesPlayed
+    (SELECT COUNT(*) FROM dbo.PlayerGameStats pgs WHERE pgs.PlayerId = p.PlayerId) AS DistinctGamesPlayed
 FROM dbo.Players p
 JOIN dbo.AppUsers u ON u.PlayerId = p.PlayerId;
 GO
