@@ -24,7 +24,7 @@ API base URL: `src/app/api/api.config.ts`. Dev logins: `admin`/`admin123`, `arte
 | `core/auth.service.ts` | Login/register/logout; JWT + user (with `playerId`, `username`) in signals and `localStorage` (`bgt_auth`) |
 | `core/invitations.store.ts` | Pending invitations signal (refreshed on login and every navigation), `respond()` |
 | `core/http-activity.ts` | `HttpActivity` + `activityInterceptor`: counts requests in flight; `busy` turns on only after 150 ms so fast responses never flash the bar |
-| `core/interceptors.ts` | `authInterceptor` adds Bearer token; `errorInterceptor` shows ProblemDetails `detail` in a snackbar, logs out on 401, then completes the request without emitting |
+| `core/interceptors.ts` | `authInterceptor` adds Bearer token; `errorInterceptor` shows ProblemDetails `detail` (+ `SQL error N` when present) in a red snackbar (`.error-toast`), logs out on 401, then completes the request without emitting |
 | `core/guards.ts` | `authGuard`, `adminGuard` |
 | `shared/avatar.ts` | `app-avatar` (initials, colour from name), `app-avatar-stack` |
 | `shared/chips.ts` | `app-session-status` (Planned = hollow dot, In progress, Finished), `app-role-chip` (dot + text status label) |
@@ -56,6 +56,7 @@ Every list below is searched, filtered, sorted and paged by the API (`app-pager`
 | `/users` | Admin: search, role filter, role toggle, create user |
 
 UI permissions mirror the API (`session.canEdit`, `auth.isAdmin()`); the API/DB enforce them regardless.
+Exception on purpose: the UI lets you demote/remove the **last editor** of a session, so the DB trigger error (50010) can be demonstrated as a toast.
 
 ## Conventions
 - Standalone components, mostly inline templates (session detail uses `.html` + `.scss`).

@@ -7,7 +7,7 @@ All business rules live in the database (see `docs/database.md`); the API is a t
 ```
 dotnet run --launch-profile http     # http://localhost:5082, Swagger: /swagger
 ```
-Requires the schema deployed (`database/deploy_all.sql`). On startup `DataSeeder` fills an **empty** database (no users) when `Seed:Enabled` is true (`appsettings.Development.json`): admin `admin`/`admin123`, players `artem, olena, max, iryna, dmytro, sofia, taras` with password `player123`, 6 games, 13 sessions (finished ones, in-progress ones and pending invitations).
+Requires the schema deployed on LocalDB (`cd client; npm run db:create`, connection string `ConnectionStrings:Default`). On startup `DataSeeder` fills an **empty** database (no users) when `Seed:Enabled` is true (`appsettings.Development.json`): admin `admin`/`admin123`, players `artem, olena, max, iryna, dmytro, sofia, taras` with password `player123`, 6 games, 13 sessions (finished ones, in-progress ones and pending invitations).
 
 ## Structure
 | Path | Purpose |
@@ -52,6 +52,8 @@ Responses are `application/problem+json` (`title`, `status`, `detail`, `instance
 | Source | HTTP |
 |---|---|
 | `SqlException` 50020 (not an editor) | 403 |
+| `SqlException` 50001/50002/50004 (not found) | 404 |
+| `SqlException` 50015/50017/50018 (handled duplicate / in-use errors) | 409 |
 | `SqlException` 50000–50099 (custom `THROW`) | 400, `detail` = DB message |
 | 2627 / 2601 unique violation | 409 |
 | 547 FK / CHECK violation | 409 |
@@ -65,14 +67,15 @@ Responses are `application/problem+json` (`title`, `status`, `detail`, `instance
 | GET `users?search=&role=` (paged), POST `users`, PUT `users/{id}/role` | Admin | `AppUsers`, `usp_RegisterUser` |
 | GET `players?search=&sort=name\|winRate\|wins\|games&exclude=1&exclude=2` (paged), GET `players/{id}` | any | `Players` + `AppUsers` (name) |
 | PUT `players/{id}` `{username}` (rename = change username) | self / Admin | `AppUsers` |
-| DELETE `players/{id}` | Admin | `Players` (cascades the account) |
-| GET `players/{id}/most-won-game` (204 if none) | any | `fn_GetPlayerMostWonGameId` (task 2.1) |
+| DELETE `players/{id}` | Admin | `usp_DeletePlayer` (cascades the account; 409 if the player has sessions) |
+| GET `players/{id}/most-won-game` (204 if none) | any | `fn_GetPlayerMostWonGameId` |
 | GET `players/{id}/history?gameId=&result=all\|won\|lost\|open\|planned` (paged) | any | `fn_GetPlayerHistory` |
 | GET `players/{id}/games` (games the player took part in) | any | `Games` + `fn_GetPlayerHistory` |
 | GET `players/{id}/winrate?gameId=` | any | `fn_GetPlayerWinRate` |
 | GET `games?search=&players=&sort=name\|popular\|recent` (paged, with sessionCount, lastPlayedAt; `players=6` = 6+) | any | `Games` |
 | GET `games/lookup` (all games, for selects), GET `games/{id}` | any | `Games` |
-| POST/PUT/DELETE `games[/{id}]` | Admin | `Games` |
+| POST/PUT `games[/{id}]` | Admin | `Games` |
+| DELETE `games/{id}` | Admin | `usp_DeleteGame` (409 if the game has sessions) |
 | GET `games/{id}/leaderboard` | any | `fn_GetGameLeaderboard` |
 | GET `invitations` | any (own) | `fn_GetPlayerInvitations` |
 | GET `sessions?gameId=&status=Planned\|InProgress\|Finished\|Open&playerId=&mine=&search=&sort=newest\|oldest\|upcoming\|status\|game\|players` (paged) | any | `vw_SessionSummary` (Planned = not started yet, Open = not finished) |
@@ -83,13 +86,13 @@ Responses are `application/problem+json` (`title`, `status`, `detail`, `instance
 | POST `sessions/{id}/invites` `{playerId}` | editor | `usp_InvitePlayer` |
 | POST `sessions/{id}/respond` `{accept}` | invitee | `usp_RespondToInvitation` |
 | POST `sessions/{id}/leave` | participant | `usp_LeaveSession` |
-| DELETE `sessions/{id}/participants/{playerId}` | editor | `usp_RemoveParticipant` (+ last-editor trigger, task 2.4) |
+| DELETE `sessions/{id}/participants/{playerId}` | editor | `usp_RemoveParticipant` (+ last-editor trigger) |
 | PUT `sessions/{id}/participants/{playerId}/score` `{score}` | editor | `usp_SetParticipantScore` |
-| PUT `sessions/{id}/participants/{playerId}/role` `{status: Participant|Editor}` | editor | `usp_SetParticipantRole` |
+| PUT `sessions/{id}/participants/{playerId}/role` `{status: Participant|Editor}` | editor | `usp_SetParticipationStatus` |
 | POST `sessions/{id}/finish` / `reopen` | editor | `usp_FinishSession` / `usp_ReopenSession` |
-| POST `sessions/{id}/recalculate-winrates` | any | `usp_RecalculateSessionWinRates` (task 2.2) |
+| POST `sessions/{id}/recalculate-winrates` | any | `usp_RecalculateSessionWinRates` |
 | GET `sessions/{id}/game-winrates` | any | `fn_GetSessionWinRates` (per-game winrates) |
-| GET `sessions/{id}/every-nth-score?step=2` | any | `fn_GetEveryNthPlayerScore` (task 2.3); 400 if not finished / step < 1 |
+| GET `sessions/{id}/every-nth-score?step=2` | any | `fn_GetEveryNthPlayerScore`; 400 if not finished / step < 1 |
 | GET `stats/players?search=&sort=winRate\|wins\|games&minGames=` (paged leaderboard, `place` = `RANK()` by the sort metric, ranked before search) | any | `vw_PlayerOverallStats` |
 | POST `stats/recalculate-all` | Admin | `usp_RecalculateAllStats` |
 
