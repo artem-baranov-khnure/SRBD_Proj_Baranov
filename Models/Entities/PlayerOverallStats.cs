@@ -4,7 +4,6 @@ public class PlayerOverallStats
 {
     public int PlayerId { get; set; }
     public string Username { get; set; } = "";
-    public DateTime CreatedAt { get; set; }
     public int GamesPlayed { get; set; }
     public int Wins { get; set; }
     public int Losses { get; set; }

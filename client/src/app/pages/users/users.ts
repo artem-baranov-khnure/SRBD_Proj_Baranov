@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { Component, inject, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -18,7 +17,7 @@ import { Skeleton } from '../../shared/skeleton';
 
 @Component({
   selector: 'app-users',
-  imports: [FormsModule, DatePipe, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatInputModule, Avatar, Pager, Skeleton],
+  imports: [FormsModule, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatInputModule, Avatar, Pager, Skeleton],
   template: `
     <div class="page">
       <div class="page-header">
@@ -44,7 +43,6 @@ import { Skeleton } from '../../shared/skeleton';
               <app-avatar [name]="u.username" [size]="32" />
               <div class="grow">
                 <strong>{{ u.username }}</strong>
-                <div class="muted small">Joined {{ u.createdAt | date: 'mediumDate' }}</div>
               </div>
               <mat-button-toggle-group [value]="u.role" (change)="setRole(u, $event.value)"
                                        [disabled]="u.userId === auth.user()?.userId" aria-label="Role">

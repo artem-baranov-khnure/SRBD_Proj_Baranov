@@ -1,3 +1,6 @@
+CREATE DATABASE BoardGameTracker;
+GO
+
 USE BoardGameTracker;
 GO
 
@@ -18,7 +21,6 @@ CREATE TABLE dbo.AppUsers
     UserRole     VARCHAR(20)       NOT NULL CONSTRAINT DF_AppUsers_UserRole DEFAULT 'User',
     PlayerId     INT               NOT NULL CONSTRAINT UQ_AppUsers_PlayerId UNIQUE
                                    CONSTRAINT FK_AppUsers_Players REFERENCES dbo.Players (PlayerId) ON DELETE CASCADE,
-    CreatedAt    DATETIME2(0)      NOT NULL CONSTRAINT DF_AppUsers_CreatedAt DEFAULT SYSUTCDATETIME(),
     CONSTRAINT CK_AppUsers_UserRole CHECK (UserRole IN ('Admin', 'User')),
     CONSTRAINT CK_AppUsers_Username CHECK (LEN(Username) >= 3)
 );
@@ -73,15 +75,10 @@ CREATE TABLE dbo.PlayerGameStats
 
 CREATE TABLE dbo.SessionAudit
 (
-    AuditId          INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_SessionAudit PRIMARY KEY,
-    SessionId        INT               NOT NULL,
-    Operation        VARCHAR(10)       NOT NULL,
-    OldSessionStatus VARCHAR(20)       NULL,
-    NewSessionStatus VARCHAR(20)       NULL,
-    OldPlayedAt      DATETIME2(0)      NULL,
-    NewPlayedAt      DATETIME2(0)      NULL,
-    ChangedAt        DATETIME2(0)      NOT NULL CONSTRAINT DF_SessionAudit_ChangedAt DEFAULT SYSUTCDATETIME(),
-    ChangedBy        NVARCHAR(128)     NOT NULL CONSTRAINT DF_SessionAudit_ChangedBy DEFAULT SUSER_SNAME(),
+    AuditId   INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_SessionAudit PRIMARY KEY,
+    SessionId INT               NOT NULL,
+    Operation VARCHAR(10)       NOT NULL,
+    ChangedAt DATETIME2(0)      NOT NULL CONSTRAINT DF_SessionAudit_ChangedAt DEFAULT SYSUTCDATETIME(),
     CONSTRAINT CK_SessionAudit_Operation CHECK (Operation IN ('Insert', 'Update', 'Delete'))
 );
 GO

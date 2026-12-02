@@ -87,18 +87,14 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    INSERT INTO dbo.SessionAudit (SessionId, Operation, OldSessionStatus, NewSessionStatus, OldPlayedAt, NewPlayedAt)
+    INSERT INTO dbo.SessionAudit (SessionId, Operation)
     SELECT
         ISNULL(i.SessionId, d.SessionId),
         CASE
             WHEN d.SessionId IS NULL THEN 'Insert'
             WHEN i.SessionId IS NULL THEN 'Delete'
             ELSE 'Update'
-        END,
-        d.SessionStatus,
-        i.SessionStatus,
-        d.PlayedAt,
-        i.PlayedAt
+        END
     FROM inserted i
     FULL JOIN deleted d ON d.SessionId = i.SessionId;
 END;

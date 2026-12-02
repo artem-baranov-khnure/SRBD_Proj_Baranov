@@ -45,7 +45,6 @@ import { PlayerDialog } from './player-dialog';
           <app-avatar [name]="p.username" [size]="56" />
           <div>
             <h1>{{ p.username }}</h1>
-            <span class="muted small">Playing since {{ p.createdAt | date: 'MMMM y' }}</span>
           </div>
           <span class="spacer"></span>
           @if (canRename()) {

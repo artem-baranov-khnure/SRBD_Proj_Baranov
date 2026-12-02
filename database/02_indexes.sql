@@ -24,7 +24,4 @@ CREATE INDEX IX_SessionParticipants_Invited
 CREATE INDEX IX_PlayerGameStats_GameId_WinRate
     ON dbo.PlayerGameStats (GameId, WinRate DESC)
     INCLUDE (GamesPlayed, Wins);
-
-CREATE INDEX IX_SessionAudit_SessionId
-    ON dbo.SessionAudit (SessionId, ChangedAt);
 GO

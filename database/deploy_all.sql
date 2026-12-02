@@ -1,5 +1,4 @@
 :on error exit
-:r database/00_create_database.sql
 :r database/01_tables.sql
 :r database/02_indexes.sql
 :r database/03_views.sql

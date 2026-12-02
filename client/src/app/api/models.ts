@@ -16,7 +16,6 @@ export interface User {
   username: string;
   role: Role;
   playerId: number;
-  createdAt: string;
 }
 
 export interface AuthResponse {
@@ -28,7 +27,6 @@ export interface AuthResponse {
 export interface Player {
   playerId: number;
   username: string;
-  createdAt: string;
   gamesPlayed: number;
   wins: number;
   winRate: number;
@@ -165,7 +163,6 @@ export interface WinRateResponse {
 export interface PlayerOverallStats {
   playerId: number;
   username: string;
-  createdAt: string;
   gamesPlayed: number;
   wins: number;
   losses: number;

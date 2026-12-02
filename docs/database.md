@@ -10,15 +10,14 @@ Scripts are plain `CREATE` statements and assume the database is empty: to chang
 ## Scripts (run in order)
 | File | Purpose |
 |---|---|
-| `00_create_database.sql` | Create the database |
-| `01_tables.sql` | Tables + PK/FK/CHECK/UNIQUE/DEFAULT |
+| `01_tables.sql` | Database + tables + PK/FK/CHECK/UNIQUE/DEFAULT |
 | `02_indexes.sql` | Non-clustered indexes |
 | `03_views.sql` | Views |
 | `04_scalar_functions.sql` | Scalar functions |
 | `05_table_functions.sql` | Table-valued functions |
 | `06_procedures.sql` | Stored procedures |
 | `07_triggers.sql` | Triggers |
-| `deploy_all.sql` | SQLCMD `:r` of 00–07 (schema only, no data) |
+| `deploy_all.sql` | SQLCMD `:r` of 01–07 (schema only, no data) |
 | `reset_database.sql` | Drops the database if it exists |
 
 npm scripts in `client/` (they run `sqlcmd` from the repository root):
@@ -45,9 +44,9 @@ Sessions ··· SessionAudit (filled by trigger, no FK so history survives delet
 | `Sessions` | SessionId, GameId, CreatedByPlayerId, PlayedAt, SessionStatus (`InProgress`/`Finished`), FinishedAt (set iff Finished), Notes |
 | `SessionParticipants` | (SessionId, PlayerId), ParticipationStatus, InvitedByPlayerId, Score, IsWinner |
 | `PlayerGameStats` | (PlayerId, GameId), GamesPlayed, Wins, WinRate — cached; rows exist only when GamesPlayed > 0 |
-| `SessionAudit` | AuditId, SessionId, Operation (`Insert`/`Update`/`Delete`), Old/NewSessionStatus, Old/NewPlayedAt, ChangedAt, ChangedBy |
+| `SessionAudit` | AuditId, SessionId, Operation (`Insert`/`Update`/`Delete`), ChangedAt |
 
-Every user is a player: `usp_RegisterUser` creates the `Players` row and the `AppUsers` row together. A player's display name is `AppUsers.Username`; `AppUsers.CreatedAt` is the join date.
+Every user is a player: `usp_RegisterUser` creates the `Players` row and the `AppUsers` row together. A player's display name is `AppUsers.Username`.
 
 ### Participation status (`SessionParticipants.ParticipationStatus`)
 | Value | Meaning |

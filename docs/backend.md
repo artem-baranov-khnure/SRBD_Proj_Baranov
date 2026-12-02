@@ -45,7 +45,7 @@ All list endpoints filter, sort and page **in SQL**; the client never sorts or f
 - Every user acts as their player (`playerId` claim). Session permissions are checked **in the DB** via the actor parameter: editors of a session may manage it; admins (`Role = Admin`) pass a NULL actor and can manage any session.
 - Admin-only: games catalog writes, deleting players, `/api/users/*`, `stats/recalculate-all`.
 - Config: `Jwt:Issuer`, `Jwt:Audience`, `Jwt:Key` (≥ 32 chars), `Jwt:ExpiresMinutes`.
-- Login/register response: `{ token, expiresAt, user: { userId, username, role, playerId, createdAt } }`.
+- Login/register response: `{ token, expiresAt, user: { userId, username, role, playerId } }`.
 
 ## Error handling (`DbExceptionMiddleware`)
 Responses are `application/problem+json` (`title`, `status`, `detail`, `instance`, `sqlErrorNumber`).

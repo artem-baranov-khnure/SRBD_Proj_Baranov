@@ -59,7 +59,6 @@ AS
 SELECT
     p.PlayerId,
     u.Username,
-    u.CreatedAt,
     p.GamesPlayed,
     p.Wins,
     p.GamesPlayed - p.Wins AS Losses,

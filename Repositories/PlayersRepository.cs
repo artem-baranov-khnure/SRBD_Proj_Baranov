@@ -9,7 +9,7 @@ public class PlayersRepository(SqlConnectionFactory db)
 {
     private const string SelectPlayers =
         """
-        SELECT p.PlayerId, u.Username, u.CreatedAt, p.GamesPlayed, p.Wins, p.WinRate
+        SELECT p.PlayerId, u.Username, p.GamesPlayed, p.Wins, p.WinRate
         FROM dbo.Players p
         JOIN dbo.AppUsers u ON u.PlayerId = p.PlayerId
         """;
@@ -33,7 +33,7 @@ public class PlayersRepository(SqlConnectionFactory db)
               AND p.PlayerId NOT IN @Exclude
             """,
             Sorts.Pick(q.Sort, "name"), q, new { Search = PageQuery.Term(q.Search), q.Exclude },
-            "p.PlayerId, u.Username, u.CreatedAt, p.GamesPlayed, p.Wins, p.WinRate");
+            "p.PlayerId, u.Username, p.GamesPlayed, p.Wins, p.WinRate");
     }
 
     public async Task<Player?> GetByIdAsync(int id)
