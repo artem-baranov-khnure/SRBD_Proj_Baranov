@@ -14,10 +14,10 @@ import { SessionStatusChip } from './chips';
       <div class="row">
         <h3 class="tile-title">{{ s.gameName }}</h3>
         <span class="spacer"></span>
-        <app-session-status [status]="s.status" />
+        <app-session-status [status]="s.sessionStatus" />
       </div>
       <div class="muted small">{{ s.playedAt | date: 'EEE, MMM d, HH:mm' }}</div>
-      @if (s.status === 'Finished' && s.winnerNames) {
+      @if (s.sessionStatus === 'Finished' && s.winnerNames) {
         <div class="winner"><strong class="trophy">{{ s.winnerNames }}</strong> won with {{ s.topScore }}</div>
       }
       <div class="row foot">

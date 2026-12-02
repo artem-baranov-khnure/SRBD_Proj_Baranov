@@ -428,3 +428,9 @@ code {
   pointer-events: none;
   transition: opacity 0.15s;
 }
+
+.error-toast {
+  --mat-snack-bar-container-color: #b3261e;
+  --mat-snack-bar-supporting-text-color: #fff;
+  --mat-snack-bar-button-color: #fff;
+}

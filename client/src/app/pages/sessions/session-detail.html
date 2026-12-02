@@ -6,7 +6,7 @@
       <div class="head-main">
         <h1><a [routerLink]="['/games', s.gameId]">{{ s.gameName }}</a></h1>
         <div class="facts muted">
-          <app-session-status [status]="s.status" />
+          <app-session-status [status]="s.sessionStatus" />
           @if (s.myStatus) { <span>Your role: {{ s.myStatus }}</span> }
           <span>{{ s.playedAt | date: 'EEEE, MMM d, y, HH:mm' }}</span>
           <span>{{ active().length }} of {{ s.maxPlayers }} players, min {{ s.minPlayers }}</span>
@@ -71,7 +71,7 @@
               <a class="name" [routerLink]="['/players', p.playerId]">{{ p.username }}</a>
               @if (isMe(p)) { <span class="muted small">you</span> }
               @if (p.isWinner) { <span class="pill trophy">Winner</span> }
-              @if (p.status === 'Editor') { <app-role-chip [status]="p.status" /> }
+              @if (p.participationStatus === 'Editor') { <app-role-chip [status]="p.participationStatus" /> }
             </div>
             <div class="winrate muted">
               {{ (wr?.winRate ?? 0) | number: '1.0-0' }}% win rate in {{ s.gameName }}, {{ wr?.wins ?? 0 }} of {{ wr?.gamesPlayed ?? 0 }}
@@ -92,10 +92,10 @@
           @if (editable()) {
             <button mat-icon-button [matMenuTriggerFor]="pm" aria-label="Player actions"><mat-icon>more_horiz</mat-icon></button>
             <mat-menu #pm="matMenu">
-              <button mat-menu-item (click)="toggleEditor(p)" [disabled]="p.status === 'Editor' && editorCount() === 1">
-                {{ p.status === 'Editor' ? 'Make participant' : 'Make editor' }}
+              <button mat-menu-item (click)="toggleEditor(p)">
+                {{ p.participationStatus === 'Editor' ? 'Make participant' : 'Make editor' }}
               </button>
-              <button mat-menu-item (click)="remove(p)" [disabled]="p.status === 'Editor' && editorCount() === 1">
+              <button mat-menu-item (click)="remove(p)">
                 Remove from game
               </button>
             </mat-menu>
@@ -154,7 +154,7 @@
           @if (everyNth(); as rows) {
             <div class="mini-list">
               @for (r of rows; track r.playerId) {
-                <div class="row"><span class="muted">#{{ r.position }}</span><app-avatar [name]="r.username" [size]="24" />
+                <div class="row"><span class="muted">#{{ r.place }}</span><app-avatar [name]="r.username" [size]="24" />
                   {{ r.username }}<span class="spacer"></span>{{ r.score }} pts</div>
               } @empty {
                 <span class="muted">No player at that position.</span>

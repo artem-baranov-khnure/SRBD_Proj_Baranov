@@ -108,7 +108,7 @@ import { PlayerDialog } from './player-dialog';
                   </div>
                   @if (h.isWinner) { <span class="pill trophy">Won</span> }
                   <app-role-chip [status]="h.participationStatus" />
-                  <app-session-status [status]="h.status" />
+                  <app-session-status [status]="h.sessionStatus" />
                   <span class="score">{{ h.score ?? '–' }}</span>
                 </a>
               }

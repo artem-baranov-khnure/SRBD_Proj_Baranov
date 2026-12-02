@@ -6,7 +6,10 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "db:create": "cd .. && sqlcmd -S \"(localdb)\\MSSQLLocalDB\" -E -I -b -i database/deploy_all.sql",
+    "db:drop": "cd .. && sqlcmd -S \"(localdb)\\MSSQLLocalDB\" -E -I -b -i database/reset_database.sql",
+    "db:recreate": "npm run db:drop && npm run db:create"
   },
   "private": true,
   "packageManager": "npm@11.12.1",

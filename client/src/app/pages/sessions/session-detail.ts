@@ -69,14 +69,13 @@ export class SessionDetailPage implements OnInit {
 
   meId = computed(() => this.auth.user()?.playerId);
   myRow = computed(() => this.session()?.participants.find((p) => p.playerId === this.meId()) ?? null);
-  finished = computed(() => this.session()?.status === 'Finished');
+  finished = computed(() => this.session()?.sessionStatus === 'Finished');
   editable = computed(() => !!this.session()?.canEdit && !this.finished());
 
   // Participants arrive ordered and ranked by the API; here they are only grouped by status.
-  active = computed(() => this.session()?.participants.filter((p) => isActive(p.status)) ?? []);
-  invited = computed(() => this.session()?.participants.filter((p) => p.status === 'Invited') ?? []);
-  declined = computed(() => this.session()?.participants.filter((p) => p.status === 'Declined') ?? []);
-  editorCount = computed(() => this.active().filter((p) => p.status === 'Editor').length);
+  active = computed(() => this.session()?.participants.filter((p) => isActive(p.participationStatus)) ?? []);
+  invited = computed(() => this.session()?.participants.filter((p) => p.participationStatus === 'Invited') ?? []);
+  declined = computed(() => this.session()?.participants.filter((p) => p.participationStatus === 'Declined') ?? []);
 
   winrateFor = computed(() => new Map(this.winrates().map((w) => [w.playerId, w])));
 
@@ -176,14 +175,14 @@ export class SessionDetailPage implements OnInit {
   }
 
   remove(p: Participant) {
-    const verb = p.status === 'Invited' ? 'Cancel the invitation for' : 'Remove';
+    const verb = p.participationStatus === 'Invited' ? 'Cancel the invitation for' : 'Remove';
     confirm(this.dialog, `${verb} ${p.username}?`)
       .pipe(filter(Boolean), switchMap(() => this.api.removeParticipant(this.sessionId, p.playerId)))
       .subscribe((s) => this.set(s));
   }
 
   toggleEditor(p: Participant) {
-    const role = p.status === 'Editor' ? 'Participant' : 'Editor';
+    const role = p.participationStatus === 'Editor' ? 'Participant' : 'Editor';
     this.api.setRole(this.sessionId, p.playerId, role).subscribe((s) => this.set(s));
   }
 

@@ -63,7 +63,7 @@ export interface SessionSummary {
   createdByPlayerId: number | null;
   createdByUsername: string | null;
   playedAt: string;
-  status: SessionStatus;
+  sessionStatus: SessionStatus;
   finishedAt: string | null;
   notes: string | null;
   participantCount: number;
@@ -76,7 +76,7 @@ export interface SessionSummary {
 export interface Participant {
   playerId: number;
   username: string;
-  status: ParticipationStatus;
+  participationStatus: ParticipationStatus;
   invitedByPlayerId: number | null;
   invitedByUsername: string | null;
   score: number | null;
@@ -113,7 +113,7 @@ export interface PlayerHistoryItem {
   gameId: number;
   gameName: string;
   playedAt: string;
-  status: SessionStatus;
+  sessionStatus: SessionStatus;
   participationStatus: ParticipationStatus;
   score: number | null;
   isWinner: boolean;
@@ -139,7 +139,7 @@ export interface GameWinrate {
 }
 
 export interface EveryNthScore {
-  position: number;
+  place: number;
   playerId: number;
   username: string;
   score: number | null;

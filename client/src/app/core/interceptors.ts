@@ -22,7 +22,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         auth.logout();
         router.navigate(['/login']);
       }
-      snackBar.open(describeError(err), 'Close', { duration: 6000 });
+      snackBar.open(describeError(err), 'Close', { duration: 6000, panelClass: 'error-toast' });
       // Errors are fully handled here; failed requests complete without emitting.
       return EMPTY;
     }),
@@ -34,5 +34,6 @@ function describeError(err: HttpErrorResponse): string {
   if (err.status === 403) return 'You do not have permission for this action.';
   const problem = err.error as ProblemDetails | null;
   if (problem?.errors) return Object.values(problem.errors).flat().join(' ');
-  return problem?.detail || problem?.title || err.message;
+  const message = problem?.detail || problem?.title || err.message;
+  return problem?.sqlErrorNumber ? `${message} (SQL error ${problem.sqlErrorNumber})` : message;
 }
