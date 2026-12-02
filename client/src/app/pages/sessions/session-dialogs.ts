@@ -4,8 +4,8 @@ import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { fromLocalInput, toLocalInput } from '../../shared/dates';
 import { PlayerPicker } from '../../shared/player-picker';
-import { fromLocalInput, toLocalInput } from './session-create-dialog';
 
 export interface InviteDialogData {
   exclude: number[];

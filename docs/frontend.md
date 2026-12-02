@@ -20,12 +20,13 @@ API base URL: `src/app/api/api.config.ts`. Dev logins: `admin`/`admin123`, `arte
 | `app.config.ts` | Router (component input binding, preloading), HttpClient + interceptors |
 | `api/models.ts` | Interfaces matching API JSON; `ParticipationStatus`, `isActive()` |
 | `api/params.ts` | `PageParams`, `toParams()` (query object → `HttpParams`, arrays as repeated keys) |
-| `api/*.api.ts` | One injectable per backend area (`PlayersApi`, `GamesApi`, `SessionsApi` incl. invitations, `StatsApi`, `UsersApi`) |
+| `api/*.api.ts` | One injectable per backend area, one file each (`PlayersApi`, `GamesApi`, `SessionsApi` incl. invitations, `StatsApi`, `UsersApi`) |
 | `core/auth.service.ts` | Login/register/logout; JWT + user (with `playerId`, `username`) in signals and `localStorage` (`bgt_auth`) |
 | `core/invitations.store.ts` | Pending invitations signal (refreshed on login and every navigation), `respond()` |
 | `core/http-activity.ts` | `HttpActivity` + `activityInterceptor`: counts requests in flight; `busy` turns on only after 150 ms so fast responses never flash the bar |
 | `core/interceptors.ts` | `authInterceptor` adds Bearer token; `errorInterceptor` shows ProblemDetails `detail` (+ `SQL error N` when present) in a red snackbar (`.error-toast`), logs out on 401, then completes the request without emitting |
 | `core/guards.ts` | `authGuard`, `adminGuard` |
+| `shared/dates.ts` | `toLocalInput()` / `fromLocalInput()` for `datetime-local` inputs (local time ↔ UTC ISO) |
 | `shared/avatar.ts` | `app-avatar` (initials, colour from name), `app-avatar-stack` |
 | `shared/chips.ts` | `app-session-status` (Planned = hollow dot, In progress, Finished), `app-role-chip` (dot + text status label) |
 | `shared/player-picker.ts` | Autocomplete + chips multi-select of players, searched on the server (`[(selected)]`, `exclude`, `max`) |

@@ -36,11 +36,11 @@ export class App {
   private router = inject(Router);
 
   protected links = [
-    { path: '/', label: 'Home', icon: 'home', exact: true },
-    { path: '/sessions', label: 'Sessions', icon: 'casino', exact: false },
-    { path: '/games', label: 'Games', icon: 'extension', exact: false },
-    { path: '/players', label: 'Players', icon: 'group', exact: false },
-    { path: '/leaderboard', label: 'Leaderboard', icon: 'emoji_events', exact: false },
+    { path: '/', label: 'Home', exact: true },
+    { path: '/sessions', label: 'Sessions', exact: false },
+    { path: '/games', label: 'Games', exact: false },
+    { path: '/players', label: 'Players', exact: false },
+    { path: '/leaderboard', label: 'Leaderboard', exact: false },
   ];
 
   constructor() {
@@ -48,7 +48,6 @@ export class App {
       if (this.auth.isLoggedIn()) this.invitations.refresh();
       else this.invitations.clear();
     });
-    // The first navigation is already covered by the effect above.
     this.router.events
       .pipe(filter((e) => e instanceof NavigationEnd), skip(1))
       .subscribe(() => this.auth.isLoggedIn() && this.invitations.refresh());

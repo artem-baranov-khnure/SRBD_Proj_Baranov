@@ -73,10 +73,10 @@ public class SessionsController(SessionsRepository sessions) : ControllerBase
         return await Details(id);
     }
 
-    [HttpPut("{id:int}/participants/{playerId:int}/role")]
-    public async Task<ActionResult<SessionDetails>> SetRole(int id, int playerId, RoleChangeRequest request)
+    [HttpPut("{id:int}/participants/{playerId:int}/status")]
+    public async Task<ActionResult<SessionDetails>> SetParticipationStatus(int id, int playerId, ParticipationStatusRequest request)
     {
-        await sessions.SetParticipationStatusAsync(id, playerId, request.Status, User.GetSessionActor());
+        await sessions.SetParticipationStatusAsync(id, playerId, request.ParticipationStatus, User.GetSessionActor());
         return await Details(id);
     }
 
@@ -95,15 +95,15 @@ public class SessionsController(SessionsRepository sessions) : ControllerBase
     }
 
     [HttpPost("{id:int}/recalculate-winrates")]
-    public async Task<ActionResult<IEnumerable<SessionWinrate>>> RecalculateWinrates(int id) =>
-        Ok(await sessions.RecalculateWinratesAsync(id));
+    public async Task<ActionResult<IEnumerable<SessionWinRate>>> RecalculateWinRates(int id) =>
+        Ok(await sessions.RecalculateWinRatesAsync(id));
 
     [HttpGet("{id:int}/game-winrates")]
-    public async Task<ActionResult<IEnumerable<GameWinrate>>> GameWinrates(int id)
+    public async Task<ActionResult<IEnumerable<GameWinRate>>> GameWinRates(int id)
     {
         if (await sessions.GetByIdAsync(id) is null)
             return NotFound();
-        return Ok(await sessions.GetGameWinratesAsync(id));
+        return Ok(await sessions.GetGameWinRatesAsync(id));
     }
 
     [HttpGet("{id:int}/every-nth-score")]

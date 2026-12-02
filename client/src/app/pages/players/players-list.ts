@@ -108,10 +108,6 @@ export class PlayersListPage {
     (q) => this.api.getPage(q),
   );
 
-  load() {
-    this.players.reload();
-  }
-
   open(p: Player) {
     this.router.navigate(['/players', p.playerId]);
   }
@@ -119,6 +115,6 @@ export class PlayersListPage {
   remove(p: Player) {
     confirm(this.dialog, `Delete ${p.username} and their account? Players who took part in sessions cannot be deleted.`)
       .pipe(filter(Boolean), switchMap(() => this.api.delete(p.playerId)))
-      .subscribe(() => this.load());
+      .subscribe(() => this.players.reload());
   }
 }

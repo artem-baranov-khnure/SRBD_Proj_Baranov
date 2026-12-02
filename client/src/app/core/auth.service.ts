@@ -35,16 +35,12 @@ export class AuthService {
 
   logout() {
     this.session.set(null);
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch {}
+    localStorage.removeItem(STORAGE_KEY);
   }
 
   private store(response: AuthResponse) {
     this.session.set(response);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(response));
-    } catch {}
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(response));
   }
 
   private restore(): AuthResponse | null {

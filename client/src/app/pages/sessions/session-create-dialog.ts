@@ -8,17 +8,8 @@ import { MatSelectModule } from '@angular/material/select';
 import { GamesApi } from '../../api/games.api';
 import { CreateSessionRequest, Game } from '../../api/models';
 import { AuthService } from '../../core/auth.service';
+import { fromLocalInput, toLocalInput } from '../../shared/dates';
 import { PlayerPicker } from '../../shared/player-picker';
-
-export function toLocalInput(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-/** A datetime-local value is in the user's time zone; the API takes UTC. */
-export function fromLocalInput(value: string): string {
-  return new Date(value).toISOString();
-}
 
 @Component({
   selector: 'app-session-create-dialog',

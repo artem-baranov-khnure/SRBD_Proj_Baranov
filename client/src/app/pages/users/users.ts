@@ -7,13 +7,13 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { filter, finalize, switchMap } from 'rxjs';
 import { Role, User } from '../../api/models';
-import { UsersApi } from '../../api/stats.api';
+import { UsersApi } from '../../api/users.api';
 import { AuthService } from '../../core/auth.service';
 import { Avatar } from '../../shared/avatar';
 import { debounced, loader } from '../../shared/loader';
 import { Pager } from '../../shared/pager';
-import { CreateUserDialog, CreateUserResult } from './create-user-dialog';
 import { Skeleton } from '../../shared/skeleton';
+import { CreateUserDialog, CreateUserResult } from './create-user-dialog';
 
 @Component({
   selector: 'app-users',
@@ -41,9 +41,7 @@ import { Skeleton } from '../../shared/skeleton';
           @for (u of r.items; track u.userId) {
             <div class="list-row user-row">
               <app-avatar [name]="u.username" [size]="32" />
-              <div class="grow">
-                <strong>{{ u.username }}</strong>
-              </div>
+              <strong class="grow">{{ u.username }}</strong>
               <mat-button-toggle-group [value]="u.role" (change)="setRole(u, $event.value)"
                                        [disabled]="u.userId === auth.user()?.userId" aria-label="Role">
                 <mat-button-toggle value="User">User</mat-button-toggle>
@@ -82,12 +80,8 @@ export class UsersPage {
     (q) => this.api.getPage(q),
   );
 
-  load() {
-    this.users.reload();
-  }
-
   setRole(user: User, role: Role) {
-    this.api.setRole(user.userId, role).pipe(finalize(() => this.load())).subscribe();
+    this.api.setRole(user.userId, role).pipe(finalize(() => this.users.reload())).subscribe();
   }
 
   create() {
@@ -98,6 +92,6 @@ export class UsersPage {
         filter((r): r is CreateUserResult => !!r),
         switchMap((r) => this.api.create(r.username, r.password, r.role)),
       )
-      .subscribe(() => this.load());
+      .subscribe(() => this.users.reload());
   }
 }

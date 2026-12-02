@@ -88,7 +88,7 @@ Responses are `application/problem+json` (`title`, `status`, `detail`, `instance
 | POST `sessions/{id}/leave` | participant | `usp_LeaveSession` |
 | DELETE `sessions/{id}/participants/{playerId}` | editor | `usp_RemoveParticipant` (+ last-editor trigger) |
 | PUT `sessions/{id}/participants/{playerId}/score` `{score}` | editor | `usp_SetParticipantScore` |
-| PUT `sessions/{id}/participants/{playerId}/role` `{status: Participant|Editor}` | editor | `usp_SetParticipationStatus` |
+| PUT `sessions/{id}/participants/{playerId}/status` `{participationStatus: Participant|Editor}` | editor | `usp_SetParticipationStatus` |
 | POST `sessions/{id}/finish` / `reopen` | editor | `usp_FinishSession` / `usp_ReopenSession` |
 | POST `sessions/{id}/recalculate-winrates` | any | `usp_RecalculateSessionWinRates` |
 | GET `sessions/{id}/game-winrates` | any | `fn_GetSessionWinRates` (per-game winrates) |

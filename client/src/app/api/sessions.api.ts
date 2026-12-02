@@ -4,14 +4,14 @@ import { API_URL } from './api.config';
 import {
   CreateSessionRequest,
   EveryNthScore,
-  GameWinrate,
+  GameWinRate,
   Invitation,
   PagedResult,
   ParticipationStatus,
   SessionDetails,
   SessionStatus,
   SessionSummary,
-  SessionWinrate,
+  SessionWinRate,
 } from './models';
 import { PageParams, toParams } from './params';
 
@@ -71,8 +71,8 @@ export class SessionsApi {
     return this.http.put<SessionDetails>(`${this.url}/${id}/participants/${playerId}/score`, { score });
   }
 
-  setRole(id: number, playerId: number, status: ParticipationStatus) {
-    return this.http.put<SessionDetails>(`${this.url}/${id}/participants/${playerId}/role`, { status });
+  setParticipationStatus(id: number, playerId: number, participationStatus: ParticipationStatus) {
+    return this.http.put<SessionDetails>(`${this.url}/${id}/participants/${playerId}/status`, { participationStatus });
   }
 
   finish(id: number) {
@@ -83,12 +83,12 @@ export class SessionsApi {
     return this.http.post<SessionDetails>(`${this.url}/${id}/reopen`, {});
   }
 
-  recalculateWinrates(id: number) {
-    return this.http.post<SessionWinrate[]>(`${this.url}/${id}/recalculate-winrates`, {});
+  recalculateWinRates(id: number) {
+    return this.http.post<SessionWinRate[]>(`${this.url}/${id}/recalculate-winrates`, {});
   }
 
-  gameWinrates(id: number) {
-    return this.http.get<GameWinrate[]>(`${this.url}/${id}/game-winrates`);
+  gameWinRates(id: number) {
+    return this.http.get<GameWinRate[]>(`${this.url}/${id}/game-winrates`);
   }
 
   everyNthScore(id: number, step: number) {

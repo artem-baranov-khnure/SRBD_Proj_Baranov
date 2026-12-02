@@ -55,7 +55,7 @@ Content-Type: application/json
 DELETE {{host}}/api/players/9
 Authorization: Bearer {{token}}
 
-### Task 2.1 - most won game (fn_GetPlayerMostWonGameId)
+### most won game (fn_GetPlayerMostWonGameId)
 GET {{host}}/api/players/2/most-won-game
 Authorization: Bearer {{token}}
 
@@ -153,7 +153,7 @@ Content-Type: application/json
 POST {{host}}/api/sessions/13/leave
 Authorization: Bearer {{token}}
 
-### Task 2.4 - remove player / cancel invite - editor (usp_RemoveParticipant; last editor blocked by trigger)
+### remove player / cancel invite - editor (usp_RemoveParticipant; last editor blocked by trigger)
 DELETE {{host}}/api/sessions/13/participants/4
 Authorization: Bearer {{token}}
 
@@ -164,12 +164,12 @@ Content-Type: application/json
 
 { "score": 10 }
 
-### Change role - editor (usp_SetParticipantRole)
-PUT {{host}}/api/sessions/13/participants/2/role
+### Change participation status - editor (usp_SetParticipationStatus)
+PUT {{host}}/api/sessions/13/participants/2/status
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
-{ "status": "Editor" }
+{ "participationStatus": "Editor" }
 
 ### Finish - editor (usp_FinishSession)
 POST {{host}}/api/sessions/13/finish
@@ -183,11 +183,11 @@ Authorization: Bearer {{token}}
 GET {{host}}/api/sessions/13/game-winrates
 Authorization: Bearer {{token}}
 
-### Task 2.2 - recalculate winrates for session (usp_RecalculateSessionWinRates)
+### recalculate winrates for session (usp_RecalculateSessionWinRates)
 POST {{host}}/api/sessions/1/recalculate-winrates
 Authorization: Bearer {{token}}
 
-### Task 2.3 - every N-th player's score (fn_GetEveryNthPlayerScore)
+### every N-th player's score (fn_GetEveryNthPlayerScore)
 GET {{host}}/api/sessions/6/every-nth-score?step=2
 Authorization: Bearer {{token}}
 

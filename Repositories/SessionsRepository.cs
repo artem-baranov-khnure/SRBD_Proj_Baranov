@@ -113,17 +113,17 @@ public class SessionsRepository(SqlConnectionFactory db)
     public Task ReopenAsync(int id, int? actor) =>
         ExecProcAsync("dbo.usp_ReopenSession", new { SessionId = id, ActorPlayerId = actor });
 
-    public async Task<IEnumerable<SessionWinrate>> RecalculateWinratesAsync(int id)
+    public async Task<IEnumerable<SessionWinRate>> RecalculateWinRatesAsync(int id)
     {
         await using var conn = db.Create();
-        return await conn.QueryAsync<SessionWinrate>(
+        return await conn.QueryAsync<SessionWinRate>(
             "dbo.usp_RecalculateSessionWinRates", new { SessionId = id }, commandType: CommandType.StoredProcedure);
     }
 
-    public async Task<IEnumerable<GameWinrate>> GetGameWinratesAsync(int id)
+    public async Task<IEnumerable<GameWinRate>> GetGameWinRatesAsync(int id)
     {
         await using var conn = db.Create();
-        return await conn.QueryAsync<GameWinrate>(
+        return await conn.QueryAsync<GameWinRate>(
             "SELECT * FROM dbo.fn_GetSessionWinRates(@id) ORDER BY WinRate DESC, Username", new { id });
     }
 

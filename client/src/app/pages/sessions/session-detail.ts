@@ -13,10 +13,10 @@ import { Router, RouterLink } from '@angular/router';
 import { concatMap, filter, finalize, from, switchMap } from 'rxjs';
 import {
   EveryNthScore,
-  GameWinrate,
+  GameWinRate,
   Participant,
   SessionDetails,
-  SessionWinrate,
+  SessionWinRate,
   isActive,
 } from '../../api/models';
 import { SessionsApi } from '../../api/sessions.api';
@@ -61,9 +61,9 @@ export class SessionDetailPage implements OnInit {
 
   session = signal<SessionDetails | null>(null);
   loading = signal(true);
-  winrates = signal<GameWinrate[]>([]);
+  winRates = signal<GameWinRate[]>([]);
   everyNth = signal<EveryNthScore[] | null>(null);
-  recalculated = signal<SessionWinrate[] | null>(null);
+  recalculated = signal<SessionWinRate[] | null>(null);
   drafts = signal<Record<number, number | null>>({});
   step = 2;
 
@@ -77,7 +77,7 @@ export class SessionDetailPage implements OnInit {
   invited = computed(() => this.session()?.participants.filter((p) => p.participationStatus === 'Invited') ?? []);
   declined = computed(() => this.session()?.participants.filter((p) => p.participationStatus === 'Declined') ?? []);
 
-  winrateFor = computed(() => new Map(this.winrates().map((w) => [w.playerId, w])));
+  winRateFor = computed(() => new Map(this.winRates().map((w) => [w.playerId, w])));
 
   seatsLeft = computed(() => {
     const s = this.session();
@@ -104,31 +104,29 @@ export class SessionDetailPage implements OnInit {
     return +this.id();
   }
 
-  // Session and winrates are requested in parallel; after an action only the winrates are refreshed.
   load() {
     this.loading.set(true);
     this.api
       .get(this.sessionId)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe((s) => this.set(s, false));
-    this.loadWinrates();
+    this.loadWinRates();
   }
 
-  private set(s: SessionDetails, refreshWinrates = true) {
+  private set(s: SessionDetails, refreshWinRates = true) {
     this.session.set(s);
     this.drafts.set({});
-    if (refreshWinrates) this.loadWinrates();
+    if (refreshWinRates) this.loadWinRates();
   }
 
-  private loadWinrates() {
-    this.api.gameWinrates(this.sessionId).subscribe((w) => this.winrates.set(w));
+  private loadWinRates() {
+    this.api.gameWinRates(this.sessionId).subscribe((w) => this.winRates.set(w));
   }
 
   isMe(p: Participant) {
     return p.playerId === this.meId();
   }
 
-  // Score editing
   scoreValue(p: Participant) {
     const d = this.drafts();
     return p.playerId in d ? d[p.playerId] : p.score;
@@ -147,7 +145,6 @@ export class SessionDetailPage implements OnInit {
     this.api.setScore(this.sessionId, p.playerId, value).subscribe((s) => this.set(s));
   }
 
-  // Invitations & membership
   respond(accept: boolean) {
     this.invitations.respond(this.sessionId, accept).subscribe((s) => this.set(s));
   }
@@ -182,11 +179,10 @@ export class SessionDetailPage implements OnInit {
   }
 
   toggleEditor(p: Participant) {
-    const role = p.participationStatus === 'Editor' ? 'Participant' : 'Editor';
-    this.api.setRole(this.sessionId, p.playerId, role).subscribe((s) => this.set(s));
+    const status = p.participationStatus === 'Editor' ? 'Participant' : 'Editor';
+    this.api.setParticipationStatus(this.sessionId, p.playerId, status).subscribe((s) => this.set(s));
   }
 
-  // Session lifecycle
   editDetails() {
     const s = this.session()!;
     this.dialog
@@ -220,11 +216,10 @@ export class SessionDetailPage implements OnInit {
       .subscribe(() => this.router.navigate(['/sessions']));
   }
 
-  // Database tools
   recalculate() {
-    this.api.recalculateWinrates(this.sessionId).subscribe((w) => {
+    this.api.recalculateWinRates(this.sessionId).subscribe((w) => {
       this.recalculated.set(w);
-      this.loadWinrates();
+      this.loadWinRates();
     });
   }
 

@@ -8,8 +8,8 @@ import { AuthService } from '../../core/auth.service';
 import { InvitationsStore } from '../../core/invitations.store';
 import { loader } from '../../shared/loader';
 import { SessionCard } from '../../shared/session-card';
-import { injectNewSession } from '../sessions/new-session';
 import { Skeleton } from '../../shared/skeleton';
+import { injectNewSession } from '../sessions/new-session';
 
 @Component({
   selector: 'app-home',

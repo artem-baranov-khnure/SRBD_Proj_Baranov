@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, finalize, tap } from 'rxjs';
+import { Observable, tap } from 'rxjs';
 import { Invitation, SessionDetails } from '../api/models';
 import { SessionsApi } from '../api/sessions.api';
 
@@ -9,14 +9,9 @@ export class InvitationsStore {
 
   readonly invitations = signal<Invitation[]>([]);
   readonly count = computed(() => this.invitations().length);
-  readonly loading = signal(false);
 
   refresh() {
-    this.loading.set(true);
-    this.api
-      .invitations()
-      .pipe(finalize(() => this.loading.set(false)))
-      .subscribe((i) => this.invitations.set(i));
+    this.api.invitations().subscribe((i) => this.invitations.set(i));
   }
 
   respond(sessionId: number, accept: boolean): Observable<SessionDetails> {

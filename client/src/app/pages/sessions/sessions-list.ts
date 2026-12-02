@@ -12,8 +12,8 @@ import { SessionSort, SessionsApi } from '../../api/sessions.api';
 import { debounced, loader } from '../../shared/loader';
 import { Pager } from '../../shared/pager';
 import { SessionCard } from '../../shared/session-card';
-import { injectNewSession } from './new-session';
 import { Skeleton } from '../../shared/skeleton';
+import { injectNewSession } from './new-session';
 
 const PAGE_SIZE = 12;
 

@@ -127,7 +127,7 @@ export interface LeaderboardEntry {
   winRate: number;
 }
 
-export interface GameWinrate {
+export interface GameWinRate {
   playerId: number;
   username: string;
   gameId: number;
@@ -144,7 +144,7 @@ export interface EveryNthScore {
   isWinner: boolean;
 }
 
-export interface SessionWinrate {
+export interface SessionWinRate {
   playerId: number;
   username: string;
   gameId: number;

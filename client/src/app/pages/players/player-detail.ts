@@ -43,9 +43,7 @@ import { PlayerDialog } from './player-dialog';
         <a class="back" routerLink="/players">Players</a>
         <section class="profile">
           <app-avatar [name]="p.username" [size]="56" />
-          <div>
-            <h1>{{ p.username }}</h1>
-          </div>
+          <h1>{{ p.username }}</h1>
           <span class="spacer"></span>
           @if (canRename()) {
             <button mat-stroked-button (click)="rename(p)">Rename</button>

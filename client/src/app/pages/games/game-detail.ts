@@ -7,8 +7,8 @@ import { SessionsApi } from '../../api/sessions.api';
 import { Avatar } from '../../shared/avatar';
 import { loader } from '../../shared/loader';
 import { SessionCard } from '../../shared/session-card';
-import { injectNewSession } from '../sessions/new-session';
 import { Skeleton } from '../../shared/skeleton';
+import { injectNewSession } from '../sessions/new-session';
 
 @Component({
   selector: 'app-game-detail',

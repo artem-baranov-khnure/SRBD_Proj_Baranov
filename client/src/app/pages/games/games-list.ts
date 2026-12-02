@@ -17,9 +17,9 @@ import { AuthService } from '../../core/auth.service';
 import { confirm } from '../../shared/confirm-dialog';
 import { debounced, loader } from '../../shared/loader';
 import { Pager } from '../../shared/pager';
+import { Skeleton } from '../../shared/skeleton';
 import { injectNewSession } from '../sessions/new-session';
 import { GameDialog } from './game-dialog';
-import { Skeleton } from '../../shared/skeleton';
 
 const PAGE_SIZE = 12;
 
@@ -133,10 +133,6 @@ export class GamesListPage {
     (q) => this.api.getPage(q),
   );
 
-  load() {
-    this.games.reload();
-  }
-
   open(g: GameWithStats) {
     this.router.navigate(['/games', g.gameId]);
   }
@@ -146,7 +142,7 @@ export class GamesListPage {
       .open(GameDialog, { data: null })
       .afterClosed()
       .pipe(filter(Boolean), switchMap((req: GameRequest) => this.api.create(req)))
-      .subscribe(() => this.load());
+      .subscribe(() => this.games.reload());
   }
 
   edit(g: GameWithStats) {
@@ -154,12 +150,12 @@ export class GamesListPage {
       .open(GameDialog, { data: g })
       .afterClosed()
       .pipe(filter(Boolean), switchMap((req: GameRequest) => this.api.update(g.gameId, req)))
-      .subscribe(() => this.load());
+      .subscribe(() => this.games.reload());
   }
 
   remove(g: GameWithStats) {
     confirm(this.dialog, `Delete "${g.name}"? Games with sessions cannot be deleted.`)
       .pipe(filter(Boolean), switchMap(() => this.api.delete(g.gameId)))
-      .subscribe(() => this.load());
+      .subscribe(() => this.games.reload());
   }
 }
