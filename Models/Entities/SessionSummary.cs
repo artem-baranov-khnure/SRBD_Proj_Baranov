@@ -10,7 +10,7 @@ public class SessionSummary
     public int? CreatedByPlayerId { get; set; }
     public string? CreatedByUsername { get; set; }
     public DateTime PlayedAt { get; set; }
-    public string Status { get; set; } = "";
+    public string SessionStatus { get; set; } = "";
     public DateTime? FinishedAt { get; set; }
     public string? Notes { get; set; }
     public int ParticipantCount { get; set; }

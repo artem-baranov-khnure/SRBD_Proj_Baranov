@@ -1,3 +1,4 @@
+using System.Data;
 using Dapper;
 using SRBD_Proj_Baranov.Data;
 using SRBD_Proj_Baranov.Models;
@@ -48,10 +49,10 @@ public class PlayersRepository(SqlConnectionFactory db)
         return await GetByIdAsync(id);
     }
 
-    public async Task<bool> DeleteAsync(int id)
+    public async Task DeleteAsync(int id)
     {
         await using var conn = db.Create();
-        return await conn.ExecuteAsync("DELETE FROM dbo.Players WHERE PlayerId = @id", new { id }) > 0;
+        await conn.ExecuteAsync("dbo.usp_DeletePlayer", new { PlayerId = id }, commandType: CommandType.StoredProcedure);
     }
 
     public async Task<Game?> GetMostWonGameAsync(int id)
@@ -70,9 +71,9 @@ public class PlayersRepository(SqlConnectionFactory db)
             WHERE (@GameId IS NULL OR h.GameId = @GameId)
               AND (@Result IS NULL OR @Result = 'all'
                    OR (@Result = 'won' AND h.IsWinner = 1)
-                   OR (@Result = 'lost' AND h.Status = 'Finished' AND h.IsWinner = 0)
-                   OR (@Result = 'open' AND h.Status = 'InProgress')
-                   OR (@Result = 'planned' AND h.Status = 'Planned'))
+                   OR (@Result = 'lost' AND h.SessionStatus = 'Finished' AND h.IsWinner = 0)
+                   OR (@Result = 'open' AND h.SessionStatus = 'InProgress')
+                   OR (@Result = 'planned' AND h.SessionStatus = 'Planned'))
             """,
             "h.PlayedAt DESC, h.SessionId DESC", q, new { id, q.GameId, Result = PageQuery.Term(q.Result) });
     }

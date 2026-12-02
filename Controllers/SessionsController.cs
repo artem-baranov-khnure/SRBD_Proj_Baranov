@@ -76,10 +76,7 @@ public class SessionsController(SessionsRepository sessions) : ControllerBase
     [HttpPut("{id:int}/participants/{playerId:int}/role")]
     public async Task<ActionResult<SessionDetails>> SetRole(int id, int playerId, RoleChangeRequest request)
     {
-        if (!request.Status.IsActive())
-            return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Role must be Participant or Editor.");
-
-        await sessions.SetRoleAsync(id, playerId, request.Status, User.GetSessionActor());
+        await sessions.SetParticipationStatusAsync(id, playerId, request.Status, User.GetSessionActor());
         return await Details(id);
     }
 
@@ -118,7 +115,7 @@ public class SessionsController(SessionsRepository sessions) : ControllerBase
         var session = await sessions.GetByIdAsync(id);
         if (session is null)
             return NotFound();
-        if (session.Status != "Finished")
+        if (session.SessionStatus != "Finished")
             return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Game session is not finished.");
 
         return Ok(await sessions.GetEveryNthScoreAsync(id, step));
@@ -131,7 +128,7 @@ public class SessionsController(SessionsRepository sessions) : ControllerBase
             return NotFound();
 
         var me = User.GetPlayerId();
-        session.MyStatus = session.Participants.FirstOrDefault(p => p.PlayerId == me)?.Status;
+        session.MyStatus = session.Participants.FirstOrDefault(p => p.PlayerId == me)?.ParticipationStatus;
         session.CanEdit = User.IsAdmin() || session.MyStatus == ParticipationStatus.Editor;
         return session;
     }

@@ -27,8 +27,11 @@ public class PlayersController(PlayersRepository players) : ControllerBase
 
     [Authorize(Roles = "Admin")]
     [HttpDelete("{id:int}")]
-    public async Task<IActionResult> Delete(int id) =>
-        await players.DeleteAsync(id) ? NoContent() : NotFound();
+    public async Task<IActionResult> Delete(int id)
+    {
+        await players.DeleteAsync(id);
+        return NoContent();
+    }
 
     [HttpGet("{id:int}/most-won-game")]
     public async Task<ActionResult<Game?>> MostWonGame(int id)

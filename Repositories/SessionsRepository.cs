@@ -11,8 +11,8 @@ public class SessionsRepository(SqlConnectionFactory db)
     {
         ["newest"] = "s.PlayedAt DESC, s.SessionId DESC",
         ["oldest"] = "s.PlayedAt, s.SessionId",
-        ["upcoming"] = "CASE WHEN s.Status = 'Planned' THEN 0 ELSE 1 END, CASE WHEN s.Status = 'Planned' THEN s.PlayedAt END, s.PlayedAt DESC, s.SessionId DESC",
-        ["status"] = "CASE s.Status WHEN 'Planned' THEN 0 WHEN 'InProgress' THEN 1 ELSE 2 END, s.PlayedAt DESC, s.SessionId DESC",
+        ["upcoming"] = "CASE WHEN s.SessionStatus = 'Planned' THEN 0 ELSE 1 END, CASE WHEN s.SessionStatus = 'Planned' THEN s.PlayedAt END, s.PlayedAt DESC, s.SessionId DESC",
+        ["status"] = "CASE s.SessionStatus WHEN 'Planned' THEN 0 WHEN 'InProgress' THEN 1 ELSE 2 END, s.PlayedAt DESC, s.SessionId DESC",
         ["game"] = "s.GameName, s.PlayedAt DESC, s.SessionId DESC",
         ["players"] = "s.ParticipantCount DESC, s.PlayedAt DESC, s.SessionId DESC",
     };
@@ -24,7 +24,7 @@ public class SessionsRepository(SqlConnectionFactory db)
             """
             FROM dbo.vw_SessionSummary s
             WHERE (@GameId IS NULL OR s.GameId = @GameId)
-              AND (@Status IS NULL OR s.Status = @Status OR (@Status = 'Open' AND s.Status <> 'Finished'))
+              AND (@SessionStatus IS NULL OR s.SessionStatus = @SessionStatus OR (@SessionStatus = 'Open' AND s.SessionStatus <> 'Finished'))
               AND (@ParticipantPlayerId IS NULL OR EXISTS (
                     SELECT 1 FROM dbo.SessionParticipants sp
                     WHERE sp.SessionId = s.SessionId AND sp.PlayerId = @ParticipantPlayerId AND sp.ParticipationStatus <> 'Declined'))
@@ -34,7 +34,7 @@ public class SessionsRepository(SqlConnectionFactory db)
                    OR s.Notes LIKE '%' + @Search + '%')
             """,
             Sorts.Pick(q.Sort, "newest"), q,
-            new { q.GameId, Status = PageQuery.Term(q.Status), ParticipantPlayerId = participantPlayerId, Search = PageQuery.Term(q.Search) },
+            new { q.GameId, SessionStatus = PageQuery.Term(q.Status), ParticipantPlayerId = participantPlayerId, Search = PageQuery.Term(q.Search) },
             "s.*");
     }
 
@@ -44,7 +44,7 @@ public class SessionsRepository(SqlConnectionFactory db)
         await using var multi = await conn.QueryMultipleAsync(
             """
             SELECT * FROM dbo.vw_SessionSummary WHERE SessionId = @id;
-            SELECT sp.PlayerId, u.Username, sp.ParticipationStatus AS Status, sp.InvitedByPlayerId, inv.Username AS InvitedByUsername,
+            SELECT sp.PlayerId, u.Username, sp.ParticipationStatus, sp.InvitedByPlayerId, inv.Username AS InvitedByUsername,
                    sp.Score, sp.IsWinner,
                    CASE WHEN sp.ParticipationStatus IN ('Participant', 'Editor')
                         THEN RANK() OVER (PARTITION BY CASE WHEN sp.ParticipationStatus IN ('Participant', 'Editor') THEN 1 ELSE 0 END
@@ -99,9 +99,9 @@ public class SessionsRepository(SqlConnectionFactory db)
     public Task RemoveParticipantAsync(int id, int playerId, int? actor) =>
         ExecProcAsync("dbo.usp_RemoveParticipant", new { SessionId = id, PlayerId = playerId, ActorPlayerId = actor });
 
-    public Task SetRoleAsync(int id, int playerId, ParticipationStatus role, int? actor) =>
-        ExecProcAsync("dbo.usp_SetParticipantRole",
-            new { SessionId = id, PlayerId = playerId, Role = role.ToString(), ActorPlayerId = actor });
+    public Task SetParticipationStatusAsync(int id, int playerId, ParticipationStatus status, int? actor) =>
+        ExecProcAsync("dbo.usp_SetParticipationStatus",
+            new { SessionId = id, PlayerId = playerId, ParticipationStatus = status.ToString(), ActorPlayerId = actor });
 
     public Task SetScoreAsync(int id, int playerId, int score, int? actor) =>
         ExecProcAsync("dbo.usp_SetParticipantScore",
@@ -131,7 +131,7 @@ public class SessionsRepository(SqlConnectionFactory db)
     {
         await using var conn = db.Create();
         return await conn.QueryAsync<EveryNthScore>(
-            "SELECT * FROM dbo.fn_GetEveryNthPlayerScore(@id, @step) ORDER BY Position", new { id, step });
+            "SELECT * FROM dbo.fn_GetEveryNthPlayerScore(@id, @step) ORDER BY Place", new { id, step });
     }
 
     public async Task<IEnumerable<Invitation>> GetInvitationsAsync(int playerId)

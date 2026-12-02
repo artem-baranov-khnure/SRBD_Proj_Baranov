@@ -4,7 +4,7 @@ public class Participant
 {
     public int PlayerId { get; set; }
     public string Username { get; set; } = "";
-    public ParticipationStatus Status { get; set; }
+    public ParticipationStatus ParticipationStatus { get; set; }
     public int? InvitedByPlayerId { get; set; }
     public string? InvitedByUsername { get; set; }
     public int? Score { get; set; }

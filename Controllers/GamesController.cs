@@ -34,8 +34,11 @@ public class GamesController(GamesRepository games) : ControllerBase
 
     [Authorize(Roles = "Admin")]
     [HttpDelete("{id:int}")]
-    public async Task<IActionResult> Delete(int id) =>
-        await games.DeleteAsync(id) ? NoContent() : NotFound();
+    public async Task<IActionResult> Delete(int id)
+    {
+        await games.DeleteAsync(id);
+        return NoContent();
+    }
 
     [HttpGet("{id:int}/leaderboard")]
     public async Task<ActionResult<IEnumerable<LeaderboardEntry>>> Leaderboard(int id)

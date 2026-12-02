@@ -6,7 +6,7 @@ public class PlayerHistoryItem
     public int GameId { get; set; }
     public string GameName { get; set; } = "";
     public DateTime PlayedAt { get; set; }
-    public string Status { get; set; } = "";
+    public string SessionStatus { get; set; } = "";
     public ParticipationStatus ParticipationStatus { get; set; }
     public int? Score { get; set; }
     public bool IsWinner { get; set; }

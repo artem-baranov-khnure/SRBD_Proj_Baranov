@@ -1,3 +1,4 @@
+using System.Data;
 using Dapper;
 using SRBD_Proj_Baranov.Data;
 using SRBD_Proj_Baranov.Models;
@@ -67,10 +68,10 @@ public class GamesRepository(SqlConnectionFactory db)
             new { id, request.Name, request.MinPlayers, request.MaxPlayers, request.Description });
     }
 
-    public async Task<bool> DeleteAsync(int id)
+    public async Task DeleteAsync(int id)
     {
         await using var conn = db.Create();
-        return await conn.ExecuteAsync("DELETE FROM dbo.Games WHERE GameId = @id", new { id }) > 0;
+        await conn.ExecuteAsync("dbo.usp_DeleteGame", new { GameId = id }, commandType: CommandType.StoredProcedure);
     }
 
     public async Task<IEnumerable<LeaderboardEntry>> GetLeaderboardAsync(int id)
