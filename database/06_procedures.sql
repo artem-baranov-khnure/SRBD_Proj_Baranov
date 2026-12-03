@@ -28,7 +28,7 @@ BEGIN
             ROLLBACK TRANSACTION;
 
         IF ERROR_NUMBER() IN (2601, 2627)
-            THROW 50015, 'This username is already taken.', 1;
+            THROW 50015, N'Це ім’я вже зайняте.', 1;
 
         THROW;
     END CATCH;
@@ -45,14 +45,14 @@ BEGIN
     SET XACT_ABORT ON;
 
     IF NOT EXISTS (SELECT 1 FROM dbo.Players WHERE PlayerId = @PlayerId)
-        THROW 50004, 'Player not found.', 1;
+        THROW 50004, N'Гравця не знайдено.', 1;
 
     BEGIN TRY
         DELETE FROM dbo.Players WHERE PlayerId = @PlayerId;
     END TRY
     BEGIN CATCH
         IF ERROR_NUMBER() = 547
-            THROW 50018, 'This player has taken part in game sessions and cannot be deleted.', 1;
+            THROW 50018, N'Гравець уже грав у партіях, тому його не можна видалити.', 1;
 
         THROW;
     END CATCH;
@@ -67,14 +67,14 @@ BEGIN
     SET XACT_ABORT ON;
 
     IF NOT EXISTS (SELECT 1 FROM dbo.Games WHERE GameId = @GameId)
-        THROW 50002, 'Game not found.', 1;
+        THROW 50002, N'Гру не знайдено.', 1;
 
     BEGIN TRY
         DELETE FROM dbo.Games WHERE GameId = @GameId;
     END TRY
     BEGIN CATCH
         IF ERROR_NUMBER() = 547
-            THROW 50017, 'This game has recorded sessions and cannot be deleted.', 1;
+            THROW 50017, N'У цю гру вже грали, тому її не можна видалити.', 1;
 
         THROW;
     END CATCH;
@@ -133,7 +133,7 @@ BEGIN
     SET XACT_ABORT ON;
 
     IF NOT EXISTS (SELECT 1 FROM dbo.Sessions WHERE SessionId = @SessionId)
-        THROW 50001, 'Game session not found.', 1;
+        THROW 50001, N'Партію не знайдено.', 1;
 
     DECLARE @PlayerId INT;
 
@@ -195,13 +195,13 @@ BEGIN
     DECLARE @SessionStatus VARCHAR(20) = (SELECT SessionStatus FROM dbo.Sessions WHERE SessionId = @SessionId);
 
     IF @SessionStatus IS NULL
-        THROW 50001, 'Game session not found.', 1;
+        THROW 50001, N'Партію не знайдено.', 1;
 
     IF @ActorPlayerId IS NOT NULL AND dbo.fn_IsSessionEditor(@SessionId, @ActorPlayerId) = 0
-        THROW 50020, 'Only editors of this game session can do that.', 1;
+        THROW 50020, N'Це можуть робити лише редактори партії.', 1;
 
     IF @RequireInProgress = 1 AND @SessionStatus = 'Finished'
-        THROW 50005, 'Game session is finished and cannot be modified.', 1;
+        THROW 50005, N'Партію завершено, її не можна змінювати.', 1;
 END;
 GO
 
@@ -217,7 +217,7 @@ BEGIN
     SET XACT_ABORT ON;
 
     IF NOT EXISTS (SELECT 1 FROM dbo.Games WHERE GameId = @GameId)
-        THROW 50002, 'Game not found.', 1;
+        THROW 50002, N'Гру не знайдено.', 1;
 
     DECLARE @Invites TABLE (PlayerId INT PRIMARY KEY);
 
@@ -229,7 +229,7 @@ BEGIN
 
     IF NOT EXISTS (SELECT 1 FROM dbo.Players WHERE PlayerId = @CreatedByPlayerId)
        OR EXISTS (SELECT 1 FROM @Invites i WHERE NOT EXISTS (SELECT 1 FROM dbo.Players p WHERE p.PlayerId = i.PlayerId))
-        THROW 50004, 'Player not found.', 1;
+        THROW 50004, N'Гравця не знайдено.', 1;
 
     DECLARE @SessionId INT;
 
@@ -292,7 +292,7 @@ BEGIN
     EXEC dbo.usp_AssertSessionEditable @SessionId, @ActorPlayerId;
 
     IF NOT EXISTS (SELECT 1 FROM dbo.Players WHERE PlayerId = @PlayerId)
-        THROW 50004, 'Player not found.', 1;
+        THROW 50004, N'Гравця не знайдено.', 1;
 
     DECLARE @ParticipationStatus VARCHAR(20) = (
         SELECT ParticipationStatus
@@ -309,7 +309,7 @@ BEGIN
             InvitedByPlayerId = @ActorPlayerId
         WHERE SessionId = @SessionId AND PlayerId = @PlayerId;
     ELSE
-        THROW 50006, 'Player is already invited to or playing in this game session.', 1;
+        THROW 50006, N'Гравця вже запрошено або він уже в цій партії.', 1;
 END;
 GO
 
@@ -331,7 +331,7 @@ BEGIN
       AND ParticipationStatus = 'Invited';
 
     IF @@ROWCOUNT = 0
-        THROW 50014, 'There is no pending invitation for this player.', 1;
+        THROW 50014, N'Для цього гравця немає запрошення.', 1;
 END;
 GO
 
@@ -351,7 +351,7 @@ BEGIN
       AND ParticipationStatus IN ('Participant', 'Editor');
 
     IF @@ROWCOUNT = 0
-        THROW 50007, 'Player does not participate in this game session.', 1;
+        THROW 50007, N'Гравець не бере участі в цій партії.', 1;
 END;
 GO
 
@@ -371,7 +371,7 @@ BEGIN
       AND PlayerId = @PlayerId;
 
     IF @@ROWCOUNT = 0
-        THROW 50007, 'Player does not participate in this game session.', 1;
+        THROW 50007, N'Гравець не бере участі в цій партії.', 1;
 END;
 GO
 
@@ -388,7 +388,7 @@ BEGIN
     EXEC dbo.usp_AssertSessionEditable @SessionId, @ActorPlayerId;
 
     IF @ParticipationStatus NOT IN ('Participant', 'Editor')
-        THROW 50016, 'A player can only be made a Participant or an Editor.', 1;
+        THROW 50016, N'Гравця можна зробити лише учасником або редактором.', 1;
 
     UPDATE dbo.SessionParticipants
     SET ParticipationStatus = @ParticipationStatus
@@ -397,7 +397,7 @@ BEGIN
       AND ParticipationStatus IN ('Participant', 'Editor');
 
     IF @@ROWCOUNT = 0
-        THROW 50007, 'Player does not participate in this game session.', 1;
+        THROW 50007, N'Гравець не бере участі в цій партії.', 1;
 END;
 GO
 
@@ -420,7 +420,7 @@ BEGIN
       AND ParticipationStatus IN ('Participant', 'Editor');
 
     IF @@ROWCOUNT = 0
-        THROW 50007, 'Player does not participate in this game session.', 1;
+        THROW 50007, N'Гравець не бере участі в цій партії.', 1;
 END;
 GO
 
@@ -443,7 +443,7 @@ BEGIN
 
     IF dbo.fn_GetSessionParticipantCount(@SessionId) < @MinPlayers
     BEGIN
-        DECLARE @Message NVARCHAR(200) = CONCAT(N'At least ', @MinPlayers, N' players must join before the session can be finished.');
+        DECLARE @Message NVARCHAR(200) = CONCAT(N'Щоб завершити партію, потрібно щонайменше ', @MinPlayers, N' гравців.');
         THROW 50008, @Message, 1;
     END;
 
@@ -454,7 +454,7 @@ BEGIN
           AND ParticipationStatus IN ('Participant', 'Editor')
           AND Score IS NULL
     )
-        THROW 50011, 'All players must have a score before finishing.', 1;
+        THROW 50011, N'Перед завершенням усі гравці мають отримати рахунок.', 1;
 
     DECLARE @TopScore INT = (
         SELECT MAX(Score)
@@ -503,7 +503,7 @@ BEGIN
     EXEC dbo.usp_AssertSessionEditable @SessionId, @ActorPlayerId, @RequireInProgress = 0;
 
     IF NOT EXISTS (SELECT 1 FROM dbo.Sessions WHERE SessionId = @SessionId AND SessionStatus = 'Finished')
-        THROW 50012, 'Game session is not finished.', 1;
+        THROW 50012, N'Партію ще не завершено.', 1;
 
     BEGIN TRY
         BEGIN TRANSACTION;

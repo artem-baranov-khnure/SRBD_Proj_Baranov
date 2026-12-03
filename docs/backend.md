@@ -7,7 +7,7 @@ All business rules live in the database (see `docs/database.md`); the API is a t
 ```
 dotnet run --launch-profile http     # http://localhost:5082, Swagger: /swagger
 ```
-Requires the schema deployed on LocalDB (`cd client; npm run db:create`, connection string `ConnectionStrings:Default`). On startup `DataSeeder` fills an **empty** database (no users) when `Seed:Enabled` is true (`appsettings.Development.json`): admin `admin`/`admin123`, players `artem, olena, max, iryna, dmytro, sofia, taras` with password `player123`, 6 games, 13 sessions (finished ones, in-progress ones and pending invitations).
+Requires the schema deployed on LocalDB (`cd client; npm run db:create`, connection string `ConnectionStrings:Default`). On startup `DataSeeder` fills an **empty** database (no users) when `Seed:Enabled` is true (`appsettings.Development.json`): admin `admin`/`admin123`, players `artem, olena, max, iryna, dmytro, sofia, taras` with password `player123`, 6 games, 13 sessions (finished ones, in-progress ones and pending invitations). Logins and game names are English; game descriptions are Ukrainian.
 
 ## Structure
 | Path | Purpose |
@@ -48,6 +48,7 @@ All list endpoints filter, sort and page **in SQL**; the client never sorts or f
 - Login/register response: `{ token, expiresAt, user: { userId, username, role, playerId } }`.
 
 ## Error handling (`DbExceptionMiddleware`)
+All texts that reach the client are Ukrainian: ProblemDetails titles/details, `ClientErrorMapping` titles (`Program.cs`), DataAnnotations `ErrorMessage`s and DB `THROW` messages.
 Responses are `application/problem+json` (`title`, `status`, `detail`, `instance`, `sqlErrorNumber`).
 | Source | HTTP |
 |---|---|

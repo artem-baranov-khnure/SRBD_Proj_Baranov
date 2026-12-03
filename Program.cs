@@ -53,6 +53,14 @@ public class Program
             .AllowAnyMethod()));
 
         builder.Services.AddControllers()
+            .ConfigureApiBehaviorOptions(o =>
+            {
+                o.ClientErrorMapping[StatusCodes.Status400BadRequest].Title = "Неправильний запит.";
+                o.ClientErrorMapping[StatusCodes.Status401Unauthorized].Title = "Потрібно увійти.";
+                o.ClientErrorMapping[StatusCodes.Status403Forbidden].Title = "У вас немає прав на цю дію.";
+                o.ClientErrorMapping[StatusCodes.Status404NotFound].Title = "Не знайдено.";
+                o.ClientErrorMapping[StatusCodes.Status409Conflict].Title = "Конфлікт даних.";
+            })
             .AddJsonOptions(o =>
             {
                 o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());

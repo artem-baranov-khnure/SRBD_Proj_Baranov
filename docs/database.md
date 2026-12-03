@@ -126,6 +126,7 @@ Atomicity: every procedure runs with `SET XACT_ABORT ON`; procedures that write 
 All triggers are set-based over `inserted`/`deleted` (or loop over every affected row), so multi-row statements are handled.
 
 ## Custom error numbers (`THROW`)
+Error messages are Ukrainian (`N'...'` literals); scripts are UTF-8, so `sqlcmd` needs `-f 65001`.
 The API maps 50020 → 403, 50001/50002/50004 → 404, 50015/50017/50018 → 409, other 50000–50099 → 400, always with the DB message.
 | # | Meaning |
 |---|---|

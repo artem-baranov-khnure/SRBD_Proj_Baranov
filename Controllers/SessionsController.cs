@@ -110,13 +110,13 @@ public class SessionsController(SessionsRepository sessions) : ControllerBase
     public async Task<ActionResult<IEnumerable<EveryNthScore>>> EveryNthScore(int id, [FromQuery] int step = 2)
     {
         if (step < 1)
-            return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Step must be at least 1.");
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: "N має бути не менше 1.");
 
         var session = await sessions.GetByIdAsync(id);
         if (session is null)
             return NotFound();
         if (session.SessionStatus != "Finished")
-            return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Game session is not finished.");
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Партію ще не завершено.");
 
         return Ok(await sessions.GetEveryNthScoreAsync(id, step));
     }

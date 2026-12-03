@@ -16,12 +16,12 @@ public class DataSeeder(
 
     private static readonly GameRequest[] Games =
     [
-        new("Catan", 3, 4, "Trade, build and settle the island."),
-        new("Carcassonne", 2, 5, "Tile-laying game of medieval landscapes."),
-        new("Ticket to Ride", 2, 5, "Build train routes across the map."),
-        new("Azul", 2, 4, "Draft colorful tiles to decorate a palace wall."),
-        new("7 Wonders", 3, 7, "Draft cards to develop an ancient civilization."),
-        new("Splendor", 2, 4, "Collect gems and build an engine of development cards.")
+        new("Catan", 3, 4, "Торгуйте, будуйте й заселяйте острів."),
+        new("Carcassonne", 2, 5, "Викладайте плитки й складайте середньовічні землі."),
+        new("Ticket to Ride", 2, 5, "Будуйте залізничні маршрути на мапі."),
+        new("Azul", 2, 4, "Збирайте кольорові плитки, щоб прикрасити стіну палацу."),
+        new("7 Wonders", 3, 7, "Обирайте карти й розвивайте давню цивілізацію."),
+        new("Splendor", 2, 4, "Збирайте самоцвіти й купуйте карти розвитку.")
     ];
 
     private static readonly SeedSession[] Sessions =

@@ -7,8 +7,8 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "db:create": "cd .. && sqlcmd -S \"(localdb)\\MSSQLLocalDB\" -E -I -b -i database/deploy_all.sql",
-    "db:drop": "cd .. && sqlcmd -S \"(localdb)\\MSSQLLocalDB\" -E -I -b -i database/reset_database.sql",
+    "db:create": "cd .. && sqlcmd -S \"(localdb)\\MSSQLLocalDB\" -E -I -b -f 65001 -i database/deploy_all.sql",
+    "db:drop": "cd .. && sqlcmd -S \"(localdb)\\MSSQLLocalDB\" -E -I -b -f 65001 -i database/reset_database.sql",
     "db:recreate": "npm run db:drop && npm run db:create"
   },
   "private": true,

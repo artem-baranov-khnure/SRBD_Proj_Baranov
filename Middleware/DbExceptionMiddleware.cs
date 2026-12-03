@@ -24,24 +24,24 @@ public class DbExceptionMiddleware(RequestDelegate next, ILogger<DbExceptionMidd
         catch (Exception ex)
         {
             logger.LogError(ex, "Unhandled exception");
-            await WriteProblem(context, StatusCodes.Status500InternalServerError, "Internal server error",
-                env.IsDevelopment() ? ex.Message : "An unexpected error occurred.", null);
+            await WriteProblem(context, StatusCodes.Status500InternalServerError, "Помилка сервера",
+                env.IsDevelopment() ? ex.Message : "Сталася неочікувана помилка.", null);
         }
     }
 
     private (int Status, string Title, string Detail) MapSqlException(SqlException ex) => ex.Number switch
     {
-        50020 => (StatusCodes.Status403Forbidden, "Not allowed", ex.Message),
-        50001 or 50002 or 50004 => (StatusCodes.Status404NotFound, "Not found", ex.Message),
-        50015 or 50017 or 50018 => (StatusCodes.Status409Conflict, "Conflict", ex.Message),
-        >= 50000 and < 50100 => (StatusCodes.Status400BadRequest, "Business rule violation", ex.Message),
-        2627 or 2601 => (StatusCodes.Status409Conflict, "Duplicate value", "A record with the same unique value already exists."),
-        547 => (StatusCodes.Status409Conflict, "Constraint violation",
+        50020 => (StatusCodes.Status403Forbidden, "Заборонено", ex.Message),
+        50001 or 50002 or 50004 => (StatusCodes.Status404NotFound, "Не знайдено", ex.Message),
+        50015 or 50017 or 50018 => (StatusCodes.Status409Conflict, "Конфлікт", ex.Message),
+        >= 50000 and < 50100 => (StatusCodes.Status400BadRequest, "Порушено правило", ex.Message),
+        2627 or 2601 => (StatusCodes.Status409Conflict, "Дублікат", "Такий запис уже існує."),
+        547 => (StatusCodes.Status409Conflict, "Порушено обмеження",
             ex.Message.Contains("REFERENCE", StringComparison.OrdinalIgnoreCase)
-                ? "The record is referenced by other data or references a missing record."
-                : "The data violates a database constraint."),
-        _ => (StatusCodes.Status500InternalServerError, "Database error",
-            env.IsDevelopment() ? ex.Message : "A database error occurred.")
+                ? "Запис пов’язаний з іншими даними або посилається на неіснуючий запис."
+                : "Дані порушують обмеження бази даних."),
+        _ => (StatusCodes.Status500InternalServerError, "Помилка бази даних",
+            env.IsDevelopment() ? ex.Message : "Сталася помилка бази даних.")
     };
 
     private static async Task WriteProblem(HttpContext context, int status, string title, string detail, int? sqlNumber)

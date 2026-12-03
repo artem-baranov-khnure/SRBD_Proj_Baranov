@@ -2,7 +2,7 @@
 
 Angular 22 (standalone components, signals, zoneless) + Angular Material, in `client/`.
 Minimal, flat UI: cards and bordered lists (no data tables), text-first with few icons, one accent colour; every backend endpoint is reachable from the UI.
-UI language is Ukrainian (short, simple wording); `LOCALE_ID` is `uk` so dates and numbers use Ukrainian formats, and `app-pager` has Ukrainian paginator labels. Error texts from the API/DB are shown as they come.
+UI language is Ukrainian (short, simple wording); `LOCALE_ID` is `uk` so dates and numbers use Ukrainian formats, and `app-pager` has Ukrainian paginator labels. Error texts come from the API/DB, which also write them in Ukrainian.
 
 ## Run
 ```

@@ -20,7 +20,7 @@ BEGIN
                 AND sp.ParticipationStatus = 'Editor'
           )
     )
-        THROW 50010, 'Cannot remove the last editor of a game session.', 1;
+        THROW 50010, N'Не можна прибрати останнього редактора партії.', 1;
 END;
 GO
 
@@ -43,7 +43,7 @@ BEGIN
                 AND sp.ParticipationStatus <> 'Declined'
           ) > g.MaxPlayers
     )
-        THROW 50013, 'Maximum number of players for this game exceeded.', 1;
+        THROW 50013, N'Забагато гравців для цієї гри.', 1;
 END;
 GO
 

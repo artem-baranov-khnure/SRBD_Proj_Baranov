@@ -24,7 +24,7 @@ public class AuthController(UsersRepository users, JwtTokenService tokens) : Con
     {
         var user = await users.GetByUsernameAsync(request.Username);
         if (user is null || !BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
-            return Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Invalid username or password.");
+            return Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Неправильне ім’я або пароль.");
 
         return Ok(tokens.CreateToken(user));
     }
