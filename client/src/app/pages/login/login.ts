@@ -14,26 +14,26 @@ import { AuthService } from '../../core/auth.service';
   template: `
     <div class="wrapper">
       <section class="card">
-        <h1>Board Game Tracker</h1>
-        <p class="muted">Keep score at game night and see who wins most.</p>
+        <h1>Настільні ігри</h1>
+        <p class="muted">Записуйте рахунок і дивіться, хто виграє найчастіше.</p>
         <mat-tab-group (selectedIndexChange)="registerMode.set($event === 1)" mat-stretch-tabs>
-          <mat-tab label="Log in" />
-          <mat-tab label="Create account" />
+          <mat-tab label="Вхід" />
+          <mat-tab label="Реєстрація" />
         </mat-tab-group>
         <form [formGroup]="form" (ngSubmit)="submit()" class="dialog-form">
           <mat-form-field appearance="outline">
-            <mat-label>Username</mat-label>
+            <mat-label>Ім’я</mat-label>
             <input matInput formControlName="username" autocomplete="username" />
-            @if (registerMode()) { <mat-hint>This is also your player name</mat-hint> }
+            @if (registerMode()) { <mat-hint>Це також ваше ім’я гравця</mat-hint> }
           </mat-form-field>
           <mat-form-field appearance="outline">
-            <mat-label>Password</mat-label>
+            <mat-label>Пароль</mat-label>
             <input matInput type="password" formControlName="password"
                    [autocomplete]="registerMode() ? 'new-password' : 'current-password'" />
-            @if (registerMode()) { <mat-hint>At least 6 characters</mat-hint> }
+            @if (registerMode()) { <mat-hint>Щонайменше 6 символів</mat-hint> }
           </mat-form-field>
           <button mat-flat-button type="submit" [disabled]="form.invalid || busy()">
-            {{ registerMode() ? 'Create account' : 'Log in' }}
+            {{ registerMode() ? 'Створити акаунт' : 'Увійти' }}
           </button>
         </form>
       </section>

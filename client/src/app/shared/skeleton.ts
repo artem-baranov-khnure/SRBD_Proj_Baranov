@@ -63,7 +63,7 @@ import { Component, computed, input } from '@angular/core';
     .header { display: flex; flex-direction: column; gap: 16px; margin-bottom: 28px; }
     @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
   `,
-  host: { 'aria-busy': 'true', 'aria-label': 'Loading' },
+  host: { 'aria-busy': 'true', 'aria-label': 'Завантаження' },
 })
 export class Skeleton {
   variant = input<'cards' | 'list' | 'tiles' | 'header'>('cards');

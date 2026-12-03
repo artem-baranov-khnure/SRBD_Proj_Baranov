@@ -1,51 +1,51 @@
 @if (auth.isLoggedIn()) {
   <header class="topbar">
     <div class="inner">
-      <a routerLink="/" class="brand">Board Game Tracker</a>
+      <a routerLink="/" class="brand">Настільні ігри</a>
 
       <nav class="nav">
         @for (link of links; track link.path) {
           <a [routerLink]="link.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: link.exact }">{{ link.label }}</a>
         }
         @if (auth.isAdmin()) {
-          <a routerLink="/users" routerLinkActive="active">Users</a>
+          <a routerLink="/users" routerLinkActive="active">Користувачі</a>
         }
       </nav>
 
       <span class="spacer"></span>
 
-      <button mat-icon-button [matMenuTriggerFor]="inviteMenu" aria-label="Invitations"
+      <button mat-icon-button [matMenuTriggerFor]="inviteMenu" aria-label="Запрошення"
               [matBadge]="invitations.count() || null" matBadgeSize="small" matBadgeOverlap>
         <mat-icon>notifications_none</mat-icon>
       </button>
       <mat-menu #inviteMenu="matMenu" xPosition="before" class="invite-menu">
-        <div class="menu-title">Invitations</div>
+        <div class="menu-title">Запрошення</div>
         @for (inv of invitations.invitations(); track inv.sessionId) {
           <div class="invite-item" (click)="$event.stopPropagation()">
             <div>
               <strong>{{ inv.gameName }}</strong>
-              <div class="muted small">from {{ inv.invitedByUsername ?? 'someone' }}, {{ inv.playedAt | date: 'MMM d, HH:mm' }}</div>
+              <div class="muted small">від {{ inv.invitedByUsername ?? 'когось' }}, {{ inv.playedAt | date: 'd MMM, HH:mm' }}</div>
             </div>
             <span class="spacer"></span>
-            <button mat-button (click)="respond(inv.sessionId, false)">Decline</button>
-            <button mat-flat-button (click)="respond(inv.sessionId, true)">Join</button>
+            <button mat-button (click)="respond(inv.sessionId, false)">Відхилити</button>
+            <button mat-flat-button (click)="respond(inv.sessionId, true)">Прийняти</button>
           </div>
         } @empty {
-          <div class="muted invite-empty">No pending invitations</div>
+          <div class="muted invite-empty">Запрошень немає</div>
         }
       </mat-menu>
 
-      <button class="user-button" [matMenuTriggerFor]="userMenu" aria-label="Account">
+      <button class="user-button" [matMenuTriggerFor]="userMenu" aria-label="Акаунт">
         <app-avatar [name]="auth.user()?.username ?? '?'" [size]="28" />
         <span class="nav-label">{{ auth.user()?.username }}</span>
       </button>
       <mat-menu #userMenu="matMenu" xPosition="before">
-        <a mat-menu-item [routerLink]="['/players', auth.user()?.playerId]">My profile</a>
-        <button mat-menu-item (click)="logout()">Log out</button>
+        <a mat-menu-item [routerLink]="['/players', auth.user()?.playerId]">Мій профіль</a>
+        <button mat-menu-item (click)="logout()">Вийти</button>
       </mat-menu>
     </div>
     @if (activity.busy()) {
-      <div class="activity"><mat-progress-bar mode="indeterminate" aria-label="Loading" /></div>
+      <div class="activity"><mat-progress-bar mode="indeterminate" aria-label="Завантаження" /></div>
     }
   </header>
 }

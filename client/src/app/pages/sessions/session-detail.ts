@@ -23,7 +23,7 @@ import { SessionsApi } from '../../api/sessions.api';
 import { AuthService } from '../../core/auth.service';
 import { InvitationsStore } from '../../core/invitations.store';
 import { Avatar } from '../../shared/avatar';
-import { RoleChip, SessionStatusChip } from '../../shared/chips';
+import { RoleChip, SessionStatusChip, roleLabel } from '../../shared/chips';
 import { confirm } from '../../shared/confirm-dialog';
 import { Skeleton } from '../../shared/skeleton';
 import { DetailsDialogData, InviteDialog, SessionDetailsDialog } from './session-dialogs';
@@ -59,6 +59,8 @@ export class SessionDetailPage implements OnInit {
   private dialog = inject(MatDialog);
   private router = inject(Router);
 
+  protected roleLabel = roleLabel;
+
   session = signal<SessionDetails | null>(null);
   loading = signal(true);
   winRates = signal<GameWinRate[]>([]);
@@ -89,9 +91,9 @@ export class SessionDetailPage implements OnInit {
     if (!s) return [];
     const missing = this.active().filter((p) => p.score === null).length;
     return [
-      { ok: this.active().length >= s.minPlayers, text: `${this.active().length}/${s.minPlayers} players needed have joined` },
-      { ok: missing === 0, text: missing ? `${missing} score(s) missing` : 'All scores entered' },
-      { ok: this.invited().length === 0, text: this.invited().length ? `${this.invited().length} pending invite(s) will be declined` : 'No pending invites', soft: true },
+      { ok: this.active().length >= s.minPlayers, text: `Гравців: ${this.active().length} з ${s.minPlayers} потрібних` },
+      { ok: missing === 0, text: missing ? `Без рахунку: ${missing}` : 'Усі рахунки введено' },
+      { ok: this.invited().length === 0, text: this.invited().length ? `Запрошень без відповіді: ${this.invited().length} (їх буде відхилено)` : 'Немає запрошень без відповіді', soft: true },
     ];
   });
   canFinish = computed(() => this.checklist().every((c) => c.ok || c.soft));
@@ -150,7 +152,7 @@ export class SessionDetailPage implements OnInit {
   }
 
   leave() {
-    confirm(this.dialog, 'Leave this session?')
+    confirm(this.dialog, 'Покинути цю партію?')
       .pipe(filter(Boolean), switchMap(() => this.api.leave(this.sessionId)))
       .subscribe(() => this.router.navigate(['/']));
   }
@@ -172,7 +174,7 @@ export class SessionDetailPage implements OnInit {
   }
 
   remove(p: Participant) {
-    const verb = p.participationStatus === 'Invited' ? 'Cancel the invitation for' : 'Remove';
+    const verb = p.participationStatus === 'Invited' ? 'Скасувати запрошення для' : 'Прибрати';
     confirm(this.dialog, `${verb} ${p.username}?`)
       .pipe(filter(Boolean), switchMap(() => this.api.removeParticipant(this.sessionId, p.playerId)))
       .subscribe((s) => this.set(s));
@@ -198,8 +200,8 @@ export class SessionDetailPage implements OnInit {
   finish() {
     const pending = this.invited().length;
     const message = pending
-      ? `Finish the game? ${pending} pending invite(s) will be declined and winrates recalculated.`
-      : 'Finish the game? Winners are decided by the highest score and winrates are recalculated.';
+      ? `Завершити гру? Запрошень без відповіді: ${pending}, їх буде відхилено. % перемог буде перераховано.`
+      : 'Завершити гру? Перемагає найбільший рахунок. % перемог буде перераховано.';
     confirm(this.dialog, message)
       .pipe(filter(Boolean), switchMap(() => this.api.finish(this.sessionId)))
       .subscribe((s) => this.set(s));
@@ -211,7 +213,7 @@ export class SessionDetailPage implements OnInit {
   }
 
   deleteSession() {
-    confirm(this.dialog, 'Delete this session for everyone? Stats will be recalculated.')
+    confirm(this.dialog, 'Видалити цю партію для всіх? Статистику буде перераховано.')
       .pipe(filter(Boolean), switchMap(() => this.api.delete(this.sessionId)))
       .subscribe(() => this.router.navigate(['/sessions']));
   }

@@ -17,16 +17,24 @@ export class SessionStatusChip {
 }
 
 const sessionStatusLabel: Record<SessionStatus, string> = {
-  Planned: 'Planned',
-  InProgress: 'In progress',
-  Finished: 'Finished',
+  Planned: 'Заплановано',
+  InProgress: 'Триває',
+  Finished: 'Завершено',
 };
 
 @Component({
   selector: 'app-role-chip',
-  template: `{{ status() }}`,
+  template: `{{ label() }}`,
   host: { '[class]': "'pill pill-' + status().toLowerCase()" },
 })
 export class RoleChip {
   status = input.required<ParticipationStatus>();
+  label = computed(() => roleLabel[this.status()]);
 }
+
+export const roleLabel: Record<ParticipationStatus, string> = {
+  Invited: 'Запрошено',
+  Declined: 'Відхилено',
+  Participant: 'Учасник',
+  Editor: 'Редактор',
+};

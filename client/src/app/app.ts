@@ -36,11 +36,11 @@ export class App {
   private router = inject(Router);
 
   protected links = [
-    { path: '/', label: 'Home', exact: true },
-    { path: '/sessions', label: 'Sessions', exact: false },
-    { path: '/games', label: 'Games', exact: false },
-    { path: '/players', label: 'Players', exact: false },
-    { path: '/leaderboard', label: 'Leaderboard', exact: false },
+    { path: '/', label: 'Головна', exact: true },
+    { path: '/sessions', label: 'Партії', exact: false },
+    { path: '/games', label: 'Ігри', exact: false },
+    { path: '/players', label: 'Гравці', exact: false },
+    { path: '/leaderboard', label: 'Рейтинг', exact: false },
   ];
 
   constructor() {

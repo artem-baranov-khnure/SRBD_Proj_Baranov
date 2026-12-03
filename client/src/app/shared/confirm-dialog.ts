@@ -7,11 +7,11 @@ import { Observable } from 'rxjs';
   selector: 'app-confirm-dialog',
   imports: [MatDialogModule, MatButtonModule],
   template: `
-    <h2 mat-dialog-title>Confirm</h2>
+    <h2 mat-dialog-title>Підтвердження</h2>
     <mat-dialog-content>{{ message }}</mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button [mat-dialog-close]="false">Cancel</button>
-      <button mat-flat-button [mat-dialog-close]="true">Confirm</button>
+      <button mat-button [mat-dialog-close]="false">Скасувати</button>
+      <button mat-flat-button [mat-dialog-close]="true">Так</button>
     </mat-dialog-actions>
   `,
 })

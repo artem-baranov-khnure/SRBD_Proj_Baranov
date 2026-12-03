@@ -21,10 +21,10 @@ import { debounced, loader } from './loader';
           <mat-chip-row (removed)="remove(p.playerId)">
             <app-avatar matChipAvatar [name]="p.username" [size]="24" />
             {{ p.username }}
-            <button matChipRemove [attr.aria-label]="'Remove ' + p.username"><mat-icon>cancel</mat-icon></button>
+            <button matChipRemove [attr.aria-label]="'Прибрати ' + p.username"><mat-icon>cancel</mat-icon></button>
           </mat-chip-row>
         }
-        <input #search placeholder="Type a name…" [ngModel]="query()" (ngModelChange)="query.set($event)"
+        <input #search placeholder="Введіть ім’я…" [ngModel]="query()" (ngModelChange)="query.set($event)"
                [matChipInputFor]="grid" [matAutocomplete]="auto" [disabled]="full()" />
       </mat-chip-grid>
       <mat-autocomplete #auto (optionSelected)="add($event)">
@@ -35,7 +35,7 @@ import { debounced, loader } from './loader';
         }
       </mat-autocomplete>
       @if (max() !== null) {
-        <mat-hint>{{ selected().length }} / {{ max() }} invites</mat-hint>
+        <mat-hint>Запрошено: {{ selected().length }} з {{ max() }}</mat-hint>
       }
     </mat-form-field>
   `,
@@ -45,7 +45,7 @@ export class PlayerPicker {
   private api = inject(PlayersApi);
 
   exclude = input<number[]>([]);
-  label = input('Invite players');
+  label = input('Запросити гравців');
   max = input<number | null>(null);
   selected = model<number[]>([]);
 

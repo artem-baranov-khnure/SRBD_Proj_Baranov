@@ -10,30 +10,30 @@ import { Game, GameRequest } from '../../api/models';
   selector: 'app-game-dialog',
   imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule],
   template: `
-    <h2 mat-dialog-title>{{ data ? 'Edit game' : 'New game' }}</h2>
+    <h2 mat-dialog-title>{{ data ? 'Змінити гру' : 'Нова гра' }}</h2>
     <mat-dialog-content>
       <form [formGroup]="form" class="dialog-form">
         <mat-form-field>
-          <mat-label>Name</mat-label>
+          <mat-label>Назва</mat-label>
           <input matInput formControlName="name" maxlength="100" />
         </mat-form-field>
         <mat-form-field>
-          <mat-label>Min players</mat-label>
+          <mat-label>Мін. гравців</mat-label>
           <input matInput type="number" formControlName="minPlayers" min="1" />
         </mat-form-field>
         <mat-form-field>
-          <mat-label>Max players</mat-label>
+          <mat-label>Макс. гравців</mat-label>
           <input matInput type="number" formControlName="maxPlayers" min="1" />
         </mat-form-field>
         <mat-form-field>
-          <mat-label>Description</mat-label>
+          <mat-label>Опис</mat-label>
           <textarea matInput formControlName="description" maxlength="500" rows="3"></textarea>
         </mat-form-field>
       </form>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close>Cancel</button>
-      <button mat-flat-button [disabled]="form.invalid" (click)="save()">Save</button>
+      <button mat-button mat-dialog-close>Скасувати</button>
+      <button mat-flat-button [disabled]="form.invalid" (click)="save()">Зберегти</button>
     </mat-dialog-actions>
   `,
 })

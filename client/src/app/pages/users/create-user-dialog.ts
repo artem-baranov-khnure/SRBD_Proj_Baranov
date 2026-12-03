@@ -17,28 +17,28 @@ export interface CreateUserResult {
   selector: 'app-create-user-dialog',
   imports: [ReactiveFormsModule, MatDialogModule, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatInputModule],
   template: `
-    <h2 mat-dialog-title>Create user</h2>
+    <h2 mat-dialog-title>Новий користувач</h2>
     <mat-dialog-content>
       <form [formGroup]="form" class="dialog-form">
-        <p class="muted">A player profile with the same name is created too.</p>
+        <p class="muted">Також буде створено гравця з цим ім’ям.</p>
         <mat-form-field>
-          <mat-label>Username</mat-label>
+          <mat-label>Ім’я</mat-label>
           <input matInput formControlName="username" autocomplete="off" />
         </mat-form-field>
         <mat-form-field>
-          <mat-label>Initial password</mat-label>
+          <mat-label>Пароль</mat-label>
           <input matInput type="password" formControlName="password" autocomplete="new-password" />
-          <mat-hint>At least 6 characters</mat-hint>
+          <mat-hint>Щонайменше 6 символів</mat-hint>
         </mat-form-field>
-        <mat-button-toggle-group formControlName="role" aria-label="Role">
-          <mat-button-toggle value="User">User</mat-button-toggle>
-          <mat-button-toggle value="Admin">Admin</mat-button-toggle>
+        <mat-button-toggle-group formControlName="role" aria-label="Роль">
+          <mat-button-toggle value="User">Користувач</mat-button-toggle>
+          <mat-button-toggle value="Admin">Адмін</mat-button-toggle>
         </mat-button-toggle-group>
       </form>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close>Cancel</button>
-      <button mat-flat-button [disabled]="form.invalid" (click)="ref.close(form.getRawValue())">Create</button>
+      <button mat-button mat-dialog-close>Скасувати</button>
+      <button mat-flat-button [disabled]="form.invalid" (click)="ref.close(form.getRawValue())">Створити</button>
     </mat-dialog-actions>
   `,
 })

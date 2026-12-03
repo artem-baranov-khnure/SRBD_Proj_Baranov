@@ -41,29 +41,29 @@ const PAGE_SIZE = 12;
   template: `
     <div class="page">
       <div class="page-header">
-        <h1>Games</h1>
+        <h1>Ігри</h1>
         @if (auth.isAdmin()) {
-          <button mat-flat-button (click)="create()">Add game</button>
+          <button mat-flat-button (click)="create()">Додати гру</button>
         }
       </div>
 
       <div class="toolbar-row">
         <mat-form-field appearance="outline" class="search compact">
-          <input matInput placeholder="Search games" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+          <input matInput placeholder="Пошук ігор" [ngModel]="search()" (ngModelChange)="search.set($event)" />
         </mat-form-field>
         <mat-form-field appearance="outline" class="compact">
-          <mat-label>Sort by</mat-label>
+          <mat-label>Сортування</mat-label>
           <mat-select [ngModel]="sort()" (ngModelChange)="sort.set($event)">
-            <mat-option value="name">Name A–Z</mat-option>
-            <mat-option value="popular">Most played</mat-option>
-            <mat-option value="recent">Recently played</mat-option>
+            <mat-option value="name">Назва А–Я</mat-option>
+            <mat-option value="popular">Найпопулярніші</mat-option>
+            <mat-option value="recent">Нещодавні</mat-option>
           </mat-select>
         </mat-form-field>
       </div>
       <div class="toolbar-row">
-        <span class="muted small">Players</span>
-        <mat-button-toggle-group [ngModel]="playerCount()" (ngModelChange)="playerCount.set($event)" aria-label="Player count">
-          <mat-button-toggle [value]="null">Any</mat-button-toggle>
+        <span class="muted small">Гравців</span>
+        <mat-button-toggle-group [ngModel]="playerCount()" (ngModelChange)="playerCount.set($event)" aria-label="Кількість гравців">
+          <mat-button-toggle [value]="null">Будь-яка</mat-button-toggle>
           @for (n of [2, 3, 4, 5, 6]; track n) {
             <mat-button-toggle [value]="n">{{ n }}{{ n === 6 ? '+' : '' }}</mat-button-toggle>
           }
@@ -79,27 +79,27 @@ const PAGE_SIZE = 12;
                   <h3 class="tile-title">{{ g.name }}</h3>
                   <span class="spacer"></span>
                   @if (auth.isAdmin()) {
-                    <button mat-icon-button [matMenuTriggerFor]="menu" (click)="$event.stopPropagation()" aria-label="Game actions">
+                    <button mat-icon-button [matMenuTriggerFor]="menu" (click)="$event.stopPropagation()" aria-label="Дії з грою">
                       <mat-icon>more_horiz</mat-icon>
                     </button>
                     <mat-menu #menu="matMenu">
-                      <button mat-menu-item (click)="edit(g)">Edit</button>
-                      <button mat-menu-item (click)="remove(g)">Delete</button>
+                      <button mat-menu-item (click)="edit(g)">Змінити</button>
+                      <button mat-menu-item (click)="remove(g)">Видалити</button>
                     </mat-menu>
                   }
                 </div>
-                <p class="muted desc">{{ g.description || 'No description' }}</p>
+                <p class="muted desc">{{ g.description || 'Без опису' }}</p>
                 <div class="row foot">
-                  <span class="muted small">{{ g.minPlayers }}–{{ g.maxPlayers }} players, {{ g.sessionCount }} sessions{{ g.lastPlayedAt ? ', last ' + (g.lastPlayedAt | date: 'MMM d') : '' }}</span>
+                  <span class="muted small">{{ g.minPlayers }}–{{ g.maxPlayers }} гравців, партій: {{ g.sessionCount }}{{ g.lastPlayedAt ? ', остання ' + (g.lastPlayedAt | date: 'd MMM') : '' }}</span>
                   <span class="spacer"></span>
-                  <button mat-button (click)="newSession(g.gameId); $event.stopPropagation()">Play</button>
+                  <button mat-button (click)="newSession(g.gameId); $event.stopPropagation()">Грати</button>
                 </div>
               </div>
             }
           </div>
           <app-pager [total]="r.totalCount" [pageSize]="pageSize" [(page)]="page" />
         } @else {
-          <div class="empty"><p>No games match.</p></div>
+          <div class="empty"><p>Ігор не знайдено.</p></div>
         }
       } @else if (games.loading()) {
         <app-skeleton variant="cards" [count]="6" />
@@ -154,7 +154,7 @@ export class GamesListPage {
   }
 
   remove(g: GameWithStats) {
-    confirm(this.dialog, `Delete "${g.name}"? Games with sessions cannot be deleted.`)
+    confirm(this.dialog, `Видалити «${g.name}»? Гру, у яку вже грали, видалити не можна.`)
       .pipe(filter(Boolean), switchMap(() => this.api.delete(g.gameId)))
       .subscribe(() => this.games.reload());
   }

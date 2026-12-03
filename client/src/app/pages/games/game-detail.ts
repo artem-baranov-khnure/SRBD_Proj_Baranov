@@ -16,19 +16,19 @@ import { injectNewSession } from '../sessions/new-session';
   template: `
     @if (game.value(); as g) {
       <div class="page">
-        <a class="back" routerLink="/games">Games</a>
+        <a class="back" routerLink="/games">Ігри</a>
         <div class="page-header">
           <h1>{{ g.name }}</h1>
-          <button mat-flat-button (click)="newSession(g.gameId)">Start a session</button>
+          <button mat-flat-button (click)="newSession(g.gameId)">Почати партію</button>
         </div>
         @if (g.description) { <p class="muted desc">{{ g.description }}</p> }
         <div class="stat-tiles">
-          <div class="stat"><div class="value">{{ g.minPlayers }}–{{ g.maxPlayers }}</div><div class="label">Players</div></div>
-          <div class="stat"><div class="value">{{ sessions.value()?.totalCount ?? '–' }}</div><div class="label">Sessions</div></div>
-          <div class="stat"><div class="value">{{ leaderboard.value()?.length ?? '–' }}</div><div class="label">Ranked players</div></div>
+          <div class="stat"><div class="value">{{ g.minPlayers }}–{{ g.maxPlayers }}</div><div class="label">Гравці</div></div>
+          <div class="stat"><div class="value">{{ sessions.value()?.totalCount ?? '–' }}</div><div class="label">Партії</div></div>
+          <div class="stat"><div class="value">{{ leaderboard.value()?.length ?? '–' }}</div><div class="label">Гравців у рейтингу</div></div>
         </div>
 
-        <h2 class="section-title">Leaderboard</h2>
+        <h2 class="section-title">Рейтинг</h2>
         @if (leaderboard.value()?.length) {
           <div class="list">
             @for (e of leaderboard.value(); track e.playerId) {
@@ -37,20 +37,20 @@ import { injectNewSession } from '../sessions/new-session';
                 <app-avatar [name]="e.username" [size]="28" />
                 <span class="name">{{ e.username }}</span>
                 <div class="bar-wrap"><div class="winrate-bar"><div [style.width.%]="e.winRate"></div></div></div>
-                <span class="muted small won">{{ e.wins }} of {{ e.gamesPlayed }}</span>
+                <span class="muted small won">{{ e.wins }} з {{ e.gamesPlayed }}</span>
                 <strong class="pct">{{ e.winRate | number: '1.0-0' }}%</strong>
               </a>
             }
           </div>
         } @else if (leaderboard.value()) {
-          <div class="empty"><p>No finished sessions yet.</p></div>
+          <div class="empty"><p>Завершених партій ще немає.</p></div>
         } @else if (leaderboard.loading()) {
           <app-skeleton variant="list" [count]="3" />
         }
 
-        <h2 class="section-title">Sessions
+        <h2 class="section-title">Партії
           <span class="spacer"></span>
-          <a class="small" routerLink="/sessions" [queryParams]="{ gameId: g.gameId }">See all</a>
+          <a class="small" routerLink="/sessions" [queryParams]="{ gameId: g.gameId }">Усі</a>
         </h2>
         @if (sessions.value(); as r) {
           <div class="grid">

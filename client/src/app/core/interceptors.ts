@@ -22,16 +22,16 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         auth.logout();
         router.navigate(['/login']);
       }
-      snackBar.open(describeError(err), 'Close', { duration: 6000, panelClass: 'error-toast' });
+      snackBar.open(describeError(err), 'Закрити', { duration: 6000, panelClass: 'error-toast' });
       return EMPTY;
     }),
   );
 };
 
 function describeError(err: HttpErrorResponse): string {
-  if (err.status === 0) return 'Cannot reach the API.';
+  if (err.status === 0) return 'Сервер недоступний.';
   const problem = err.error as ProblemDetails | null;
   if (problem?.errors) return Object.values(problem.errors).flat().join(' ');
-  const message = problem?.detail || problem?.title || (err.status === 403 ? 'You do not have permission for this action.' : err.message);
-  return problem?.sqlErrorNumber ? `${message} (SQL error ${problem.sqlErrorNumber})` : message;
+  const message = problem?.detail || problem?.title || (err.status === 403 ? 'У вас немає прав на цю дію.' : err.message);
+  return problem?.sqlErrorNumber ? `${message} (помилка SQL ${problem.sqlErrorNumber})` : message;
 }

@@ -21,18 +21,18 @@ import { CreateUserDialog, CreateUserResult } from './create-user-dialog';
   template: `
     <div class="page">
       <div class="page-header">
-        <h1>Users</h1>
-        <button mat-flat-button (click)="create()">Create user</button>
+        <h1>Користувачі</h1>
+        <button mat-flat-button (click)="create()">Новий користувач</button>
       </div>
 
       <div class="toolbar-row">
         <mat-form-field appearance="outline" class="search compact">
-          <input matInput placeholder="Search users" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+          <input matInput placeholder="Пошук користувачів" [ngModel]="search()" (ngModelChange)="search.set($event)" />
         </mat-form-field>
-        <mat-button-toggle-group [ngModel]="roleFilter()" (ngModelChange)="roleFilter.set($event)" aria-label="Role">
-          <mat-button-toggle [value]="null">All</mat-button-toggle>
-          <mat-button-toggle value="Admin">Admins</mat-button-toggle>
-          <mat-button-toggle value="User">Users</mat-button-toggle>
+        <mat-button-toggle-group [ngModel]="roleFilter()" (ngModelChange)="roleFilter.set($event)" aria-label="Роль">
+          <mat-button-toggle [value]="null">Усі</mat-button-toggle>
+          <mat-button-toggle value="Admin">Адміни</mat-button-toggle>
+          <mat-button-toggle value="User">Користувачі</mat-button-toggle>
         </mat-button-toggle-group>
       </div>
 
@@ -43,13 +43,13 @@ import { CreateUserDialog, CreateUserResult } from './create-user-dialog';
               <app-avatar [name]="u.username" [size]="32" />
               <strong class="grow">{{ u.username }}</strong>
               <mat-button-toggle-group [value]="u.role" (change)="setRole(u, $event.value)"
-                                       [disabled]="u.userId === auth.user()?.userId" aria-label="Role">
-                <mat-button-toggle value="User">User</mat-button-toggle>
-                <mat-button-toggle value="Admin">Admin</mat-button-toggle>
+                                       [disabled]="u.userId === auth.user()?.userId" aria-label="Роль">
+                <mat-button-toggle value="User">Користувач</mat-button-toggle>
+                <mat-button-toggle value="Admin">Адмін</mat-button-toggle>
               </mat-button-toggle-group>
             </div>
           } @empty {
-            <div class="empty"><p>No users match.</p></div>
+            <div class="empty"><p>Користувачів не знайдено.</p></div>
           }
         </div>
         <app-pager [total]="r.totalCount" [pageSize]="pageSize" [(page)]="page" />

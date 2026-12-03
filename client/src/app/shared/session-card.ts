@@ -16,13 +16,13 @@ import { SessionStatusChip } from './chips';
         <span class="spacer"></span>
         <app-session-status [status]="s.sessionStatus" />
       </div>
-      <div class="muted small">{{ s.playedAt | date: 'EEE, MMM d, HH:mm' }}</div>
+      <div class="muted small">{{ s.playedAt | date: 'EEE, d MMM, HH:mm' }}</div>
       @if (s.sessionStatus === 'Finished' && s.winnerNames) {
-        <div class="winner"><strong class="trophy">{{ s.winnerNames }}</strong> won with {{ s.topScore }}</div>
+        <div class="winner">Перемога: <strong class="trophy">{{ s.winnerNames }}</strong> ({{ s.topScore }})</div>
       }
       <div class="row foot">
         <app-avatar-stack [names]="names()" [size]="24" />
-        <span class="muted small">{{ s.participantCount }} of {{ s.maxPlayers }}{{ s.invitedCount > 0 ? ', ' + s.invitedCount + ' invited' : '' }}</span>
+        <span class="muted small">{{ s.participantCount }} з {{ s.maxPlayers }}{{ s.invitedCount > 0 ? ', запрошено: ' + s.invitedCount : '' }}</span>
       </div>
     </a>
   `,

@@ -40,32 +40,32 @@ import { PlayerDialog } from './player-dialog';
   template: `
     @if (player.value(); as p) {
       <div class="page">
-        <a class="back" routerLink="/players">Players</a>
+        <a class="back" routerLink="/players">Гравці</a>
         <section class="profile">
           <app-avatar [name]="p.username" [size]="56" />
           <h1>{{ p.username }}</h1>
           <span class="spacer"></span>
           @if (canRename()) {
-            <button mat-stroked-button (click)="rename(p)">Rename</button>
+            <button mat-stroked-button (click)="rename(p)">Перейменувати</button>
           }
         </section>
 
         <div class="stat-tiles">
-          <div class="stat"><div class="value">{{ p.gamesPlayed }}</div><div class="label">Games played</div></div>
-          <div class="stat"><div class="value">{{ p.wins }}</div><div class="label">Wins</div></div>
-          <div class="stat"><div class="value">{{ p.winRate | number: '1.0-1' }}%</div><div class="label">Overall win rate</div></div>
+          <div class="stat"><div class="value">{{ p.gamesPlayed }}</div><div class="label">Зіграно партій</div></div>
+          <div class="stat"><div class="value">{{ p.wins }}</div><div class="label">Перемоги</div></div>
+          <div class="stat"><div class="value">{{ p.winRate | number: '1.0-1' }}%</div><div class="label">% перемог загалом</div></div>
           <div class="stat">
             <div class="value">
               @if (mostWon.value(); as g) { <a [routerLink]="['/games', g.gameId]">{{ g.name }}</a> } @else { – }
             </div>
-            <div class="label">Most wins in</div>
+            <div class="label">Найбільше перемог у</div>
           </div>
         </div>
 
-        <h2 class="section-title">Win rate by game</h2>
+        <h2 class="section-title">% перемог по іграх</h2>
         <div class="tile">
-          <mat-chip-listbox [ngModel]="selectedGame()" (ngModelChange)="selectGame($event)" aria-label="Game">
-            <mat-chip-option [value]="null">All games</mat-chip-option>
+          <mat-chip-listbox [ngModel]="selectedGame()" (ngModelChange)="selectGame($event)" aria-label="Гра">
+            <mat-chip-option [value]="null">Усі ігри</mat-chip-option>
             @for (g of playedGames.value(); track g.gameId) {
               <mat-chip-option [value]="g.gameId">{{ g.name }}</mat-chip-option>
             }
@@ -76,22 +76,22 @@ import { PlayerDialog } from './player-dialog';
           </div>
         </div>
 
-        <h2 class="section-title">History
+        <h2 class="section-title">Історія
           @if (history.value(); as r) { <span class="count">{{ r.totalCount }}</span> }</h2>
         <div class="toolbar-row">
           <mat-form-field appearance="outline" class="compact">
-            <mat-label>Game</mat-label>
+            <mat-label>Гра</mat-label>
             <mat-select [ngModel]="historyGame()" (ngModelChange)="historyGame.set($event)">
-              <mat-option [value]="null">All games</mat-option>
+              <mat-option [value]="null">Усі ігри</mat-option>
               @for (g of playedGames.value(); track g.gameId) { <mat-option [value]="g.gameId">{{ g.name }}</mat-option> }
             </mat-select>
           </mat-form-field>
-          <mat-button-toggle-group [ngModel]="result()" (ngModelChange)="result.set($event)" aria-label="Result">
-            <mat-button-toggle value="all">All</mat-button-toggle>
-            <mat-button-toggle value="won">Won</mat-button-toggle>
-            <mat-button-toggle value="lost">Lost</mat-button-toggle>
-            <mat-button-toggle value="open">In progress</mat-button-toggle>
-            <mat-button-toggle value="planned">Planned</mat-button-toggle>
+          <mat-button-toggle-group [ngModel]="result()" (ngModelChange)="result.set($event)" aria-label="Результат">
+            <mat-button-toggle value="all">Усі</mat-button-toggle>
+            <mat-button-toggle value="won">Перемоги</mat-button-toggle>
+            <mat-button-toggle value="lost">Поразки</mat-button-toggle>
+            <mat-button-toggle value="open">Триває</mat-button-toggle>
+            <mat-button-toggle value="planned">Заплановано</mat-button-toggle>
           </mat-button-toggle-group>
         </div>
         @if (history.value(); as r) {
@@ -101,9 +101,9 @@ import { PlayerDialog } from './player-dialog';
                 <a class="list-row clickable history-row" [routerLink]="['/sessions', h.sessionId]">
                   <div class="grow">
                     <strong>{{ h.gameName }}</strong>
-                    <div class="muted small">{{ h.playedAt | date: 'MMM d, y' }}, {{ h.participantCount }} players</div>
+                    <div class="muted small">{{ h.playedAt | date: 'd MMM y' }}, гравців: {{ h.participantCount }}</div>
                   </div>
-                  @if (h.isWinner) { <span class="pill trophy">Won</span> }
+                  @if (h.isWinner) { <span class="pill trophy">Перемога</span> }
                   <app-role-chip [status]="h.participationStatus" />
                   <app-session-status [status]="h.sessionStatus" />
                   <span class="score">{{ h.score ?? '–' }}</span>
@@ -112,7 +112,7 @@ import { PlayerDialog } from './player-dialog';
             </div>
             <app-pager [total]="r.totalCount" [pageSize]="historyPageSize" [(page)]="historyPage" />
           } @else {
-            <div class="empty"><p>No games here yet.</p></div>
+            <div class="empty"><p>Тут ще немає ігор.</p></div>
           }
         } @else if (history.loading()) {
           <app-skeleton variant="list" [count]="5" />

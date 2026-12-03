@@ -17,20 +17,20 @@ import { injectNewSession } from '../sessions/new-session';
   template: `
     <div class="page">
       <div class="page-header">
-        <h1>Hi, {{ auth.user()?.username }}</h1>
-        <button mat-flat-button (click)="newSession()">New session</button>
+        <h1>Привіт, {{ auth.user()?.username }}</h1>
+        <button mat-flat-button (click)="newSession()">Нова партія</button>
       </div>
 
       @if (me.value(); as p) {
         <div class="stat-tiles">
-          <div class="stat"><div class="value">{{ p.gamesPlayed }}</div><div class="label">Games played</div></div>
-          <div class="stat"><div class="value">{{ p.wins }}</div><div class="label">Wins</div></div>
-          <div class="stat"><div class="value">{{ p.winRate | number: '1.0-1' }}%</div><div class="label">Win rate</div></div>
+          <div class="stat"><div class="value">{{ p.gamesPlayed }}</div><div class="label">Зіграно партій</div></div>
+          <div class="stat"><div class="value">{{ p.wins }}</div><div class="label">Перемоги</div></div>
+          <div class="stat"><div class="value">{{ p.winRate | number: '1.0-1' }}%</div><div class="label">% перемог</div></div>
           <div class="stat">
             <div class="value">
               @if (favorite.value(); as g) { <a [routerLink]="['/games', g.gameId]">{{ g.name }}</a> } @else { – }
             </div>
-            <div class="label">Most wins in</div>
+            <div class="label">Найбільше перемог у</div>
           </div>
         </div>
       } @else if (me.loading()) {
@@ -38,25 +38,25 @@ import { injectNewSession } from '../sessions/new-session';
       }
 
       @if (invitations.count() > 0) {
-        <h2 class="section-title">Invitations <span class="count">{{ invitations.count() }}</span></h2>
+        <h2 class="section-title">Запрошення <span class="count">{{ invitations.count() }}</span></h2>
         <div class="list">
           @for (inv of invitations.invitations(); track inv.sessionId) {
             <div class="list-row invite">
               <div class="grow">
                 <a [routerLink]="['/sessions', inv.sessionId]"><strong>{{ inv.gameName }}</strong></a>
-                <div class="muted small">{{ inv.invitedByUsername ?? 'Someone' }} invited you,
-                  {{ inv.playedAt | date: 'EEE, MMM d, HH:mm' }}. {{ inv.participantCount }} of {{ inv.maxPlayers }} joined.</div>
+                <div class="muted small">{{ inv.invitedByUsername ?? 'Хтось' }} запрошує вас,
+                  {{ inv.playedAt | date: 'EEE, d MMM, HH:mm' }}. Уже в грі: {{ inv.participantCount }} з {{ inv.maxPlayers }}.</div>
               </div>
-              <button mat-button (click)="respond(inv.sessionId, false)">Decline</button>
-              <button mat-flat-button (click)="respond(inv.sessionId, true)">Join</button>
+              <button mat-button (click)="respond(inv.sessionId, false)">Відхилити</button>
+              <button mat-flat-button (click)="respond(inv.sessionId, true)">Прийняти</button>
             </div>
           }
         </div>
       }
 
-      <h2 class="section-title">Open sessions
+      <h2 class="section-title">Відкриті партії
         @if (open.value(); as r) { <span class="count">{{ r.totalCount }}</span> }
-        <span class="spacer"></span><a class="small" routerLink="/sessions">All sessions</a></h2>
+        <span class="spacer"></span><a class="small" routerLink="/sessions">Усі партії</a></h2>
       @if (open.value(); as r) {
         @if (r.items.length) {
           <div class="grid" [class.stale]="open.loading()">
@@ -64,22 +64,22 @@ import { injectNewSession } from '../sessions/new-session';
           </div>
         } @else {
           <div class="empty">
-            <p>You have no open sessions.</p>
-            <button mat-stroked-button (click)="newSession()">Start a session</button>
+            <p>Відкритих партій немає.</p>
+            <button mat-stroked-button (click)="newSession()">Почати партію</button>
           </div>
         }
       } @else if (open.loading()) {
         <app-skeleton variant="cards" [count]="3" />
       }
 
-      <h2 class="section-title">Recent results</h2>
+      <h2 class="section-title">Останні результати</h2>
       @if (recent.value(); as r) {
         @if (r.items.length) {
           <div class="grid" [class.stale]="recent.loading()">
             @for (s of r.items; track s.sessionId) { <app-session-card [session]="s" /> }
           </div>
         } @else {
-          <p class="muted">No finished games yet.</p>
+          <p class="muted">Завершених партій ще немає.</p>
         }
       } @else if (recent.loading()) {
         <app-skeleton variant="cards" [count]="3" />

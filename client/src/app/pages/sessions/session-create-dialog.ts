@@ -15,19 +15,19 @@ import { PlayerPicker } from '../../shared/player-picker';
   selector: 'app-session-create-dialog',
   imports: [FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, PlayerPicker],
   template: `
-    <h2 mat-dialog-title>New game session</h2>
+    <h2 mat-dialog-title>Нова партія</h2>
     <mat-dialog-content class="dialog-form">
       <mat-form-field>
-        <mat-label>What are you playing?</mat-label>
+        <mat-label>Яка гра?</mat-label>
         <mat-select [ngModel]="gameId()" (ngModelChange)="gameId.set($event)">
           @for (g of games(); track g.gameId) {
-            <mat-option [value]="g.gameId">{{ g.name }} · {{ g.minPlayers }}–{{ g.maxPlayers }} players</mat-option>
+            <mat-option [value]="g.gameId">{{ g.name }} · {{ g.minPlayers }}–{{ g.maxPlayers }} гравців</mat-option>
           }
         </mat-select>
       </mat-form-field>
 
       <mat-form-field>
-        <mat-label>When</mat-label>
+        <mat-label>Коли</mat-label>
         <input matInput type="datetime-local" [(ngModel)]="playedAt" />
       </mat-form-field>
 
@@ -35,20 +35,20 @@ import { PlayerPicker } from '../../shared/player-picker';
 
       @if (game(); as g) {
         <p class="muted hint">
-          You join as the editor. {{ g.name }} needs {{ g.minPlayers }}–{{ g.maxPlayers }} players;
-          invited players must accept before the session can be finished.
+          Ви будете редактором. Для «{{ g.name }}» треба {{ g.minPlayers }}–{{ g.maxPlayers }} гравців.
+          Запрошені мають прийняти запрошення, щоб партію можна було завершити.
         </p>
       }
 
       <mat-form-field>
-        <mat-label>Notes (optional)</mat-label>
+        <mat-label>Нотатки (необов’язково)</mat-label>
         <textarea matInput [(ngModel)]="notes" maxlength="500" rows="2"></textarea>
       </mat-form-field>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close>Cancel</button>
+      <button mat-button mat-dialog-close>Скасувати</button>
       <button mat-flat-button [disabled]="!gameId() || !playedAt" (click)="save()">
-        Create{{ invites().length ? ' & invite ' + invites().length : '' }}
+        Створити{{ invites().length ? ' і запросити ' + invites().length : '' }}
       </button>
     </mat-dialog-actions>
   `,

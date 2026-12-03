@@ -26,19 +26,19 @@ const PAGE_SIZE = 12;
   imports: [FormsModule, DecimalPipe, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatIconModule, MatMenuModule, Avatar, Pager, Skeleton],
   template: `
     <div class="page">
-      <div class="page-header"><h1>Players</h1></div>
+      <div class="page-header"><h1>Гравці</h1></div>
 
       <div class="toolbar-row">
         <mat-form-field appearance="outline" class="search compact">
-          <input matInput placeholder="Search players" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+          <input matInput placeholder="Пошук гравців" [ngModel]="search()" (ngModelChange)="search.set($event)" />
         </mat-form-field>
         <mat-form-field appearance="outline" class="compact">
-          <mat-label>Sort by</mat-label>
+          <mat-label>Сортування</mat-label>
           <mat-select [ngModel]="sort()" (ngModelChange)="sort.set($event)">
-            <mat-option value="name">Name A–Z</mat-option>
-            <mat-option value="winRate">Win rate</mat-option>
-            <mat-option value="wins">Wins</mat-option>
-            <mat-option value="games">Games played</mat-option>
+            <mat-option value="name">Ім’я А–Я</mat-option>
+            <mat-option value="winRate">% перемог</mat-option>
+            <mat-option value="wins">Перемоги</mat-option>
+            <mat-option value="games">Зіграно партій</mat-option>
           </mat-select>
         </mat-form-field>
       </div>
@@ -52,29 +52,29 @@ const PAGE_SIZE = 12;
                   <app-avatar [name]="p.username" [size]="36" />
                   <div>
                     <h3 class="tile-title">{{ p.username }}</h3>
-                    @if (p.playerId === auth.user()?.playerId) { <span class="muted small">You</span> }
+                    @if (p.playerId === auth.user()?.playerId) { <span class="muted small">Ви</span> }
                   </div>
                   <span class="spacer"></span>
                   @if (auth.isAdmin() && p.playerId !== auth.user()?.playerId) {
-                    <button mat-icon-button [matMenuTriggerFor]="menu" (click)="$event.stopPropagation()" aria-label="Player actions">
+                    <button mat-icon-button [matMenuTriggerFor]="menu" (click)="$event.stopPropagation()" aria-label="Дії з гравцем">
                       <mat-icon>more_horiz</mat-icon>
                     </button>
                     <mat-menu #menu="matMenu">
-                      <button mat-menu-item (click)="remove(p)">Delete player and account</button>
+                      <button mat-menu-item (click)="remove(p)">Видалити гравця й акаунт</button>
                     </mat-menu>
                   }
                 </div>
                 <div class="numbers">
-                  <div><strong>{{ p.gamesPlayed }}</strong><span class="muted">games</span></div>
-                  <div><strong>{{ p.wins }}</strong><span class="muted">wins</span></div>
-                  <div><strong>{{ p.winRate | number: '1.0-0' }}%</strong><span class="muted">win rate</span></div>
+                  <div><strong>{{ p.gamesPlayed }}</strong><span class="muted">партії</span></div>
+                  <div><strong>{{ p.wins }}</strong><span class="muted">перемоги</span></div>
+                  <div><strong>{{ p.winRate | number: '1.0-0' }}%</strong><span class="muted">% перемог</span></div>
                 </div>
               </div>
             }
           </div>
           <app-pager [total]="r.totalCount" [pageSize]="pageSize" [(page)]="page" />
         } @else {
-          <div class="empty"><p>No players match.</p></div>
+          <div class="empty"><p>Гравців не знайдено.</p></div>
         }
       } @else if (players.loading()) {
         <app-skeleton variant="cards" [count]="6" />
@@ -113,7 +113,7 @@ export class PlayersListPage {
   }
 
   remove(p: Player) {
-    confirm(this.dialog, `Delete ${p.username} and their account? Players who took part in sessions cannot be deleted.`)
+    confirm(this.dialog, `Видалити ${p.username} і акаунт? Гравця, який уже грав у партіях, видалити не можна.`)
       .pipe(filter(Boolean), switchMap(() => this.api.delete(p.playerId)))
       .subscribe(() => this.players.reload());
   }

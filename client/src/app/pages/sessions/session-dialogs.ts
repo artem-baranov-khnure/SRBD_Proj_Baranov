@@ -16,14 +16,14 @@ export interface InviteDialogData {
   selector: 'app-invite-dialog',
   imports: [MatDialogModule, MatButtonModule, PlayerPicker],
   template: `
-    <h2 mat-dialog-title>Invite players</h2>
+    <h2 mat-dialog-title>Запросити гравців</h2>
     <mat-dialog-content class="dialog-form">
-      <p class="muted">{{ data.seatsLeft }} seat(s) left. Invited players see the invitation on their home page.</p>
+      <p class="muted">Вільних місць: {{ data.seatsLeft }}. Гравці побачать запрошення на головній сторінці.</p>
       <app-player-picker [exclude]="data.exclude" [max]="data.seatsLeft" [(selected)]="selected" />
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close>Cancel</button>
-      <button mat-flat-button [disabled]="!selected().length" [mat-dialog-close]="selected()">Send invites</button>
+      <button mat-button mat-dialog-close>Скасувати</button>
+      <button mat-flat-button [disabled]="!selected().length" [mat-dialog-close]="selected()">Надіслати</button>
     </mat-dialog-actions>
   `,
 })
@@ -41,20 +41,20 @@ export interface DetailsDialogData {
   selector: 'app-session-details-dialog',
   imports: [FormsModule, MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule],
   template: `
-    <h2 mat-dialog-title>Edit details</h2>
+    <h2 mat-dialog-title>Змінити деталі</h2>
     <mat-dialog-content class="dialog-form">
       <mat-form-field>
-        <mat-label>When</mat-label>
+        <mat-label>Коли</mat-label>
         <input matInput type="datetime-local" [(ngModel)]="playedAt" />
       </mat-form-field>
       <mat-form-field>
-        <mat-label>Notes</mat-label>
+        <mat-label>Нотатки</mat-label>
         <textarea matInput [(ngModel)]="notes" maxlength="500" rows="3"></textarea>
       </mat-form-field>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close>Cancel</button>
-      <button mat-flat-button [disabled]="!playedAt" (click)="save()">Save</button>
+      <button mat-button mat-dialog-close>Скасувати</button>
+      <button mat-flat-button [disabled]="!playedAt" (click)="save()">Зберегти</button>
     </mat-dialog-actions>
   `,
 })

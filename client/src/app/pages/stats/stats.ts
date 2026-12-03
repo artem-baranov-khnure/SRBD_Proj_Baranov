@@ -24,25 +24,25 @@ const PAGE_SIZE = 20;
   template: `
     <div class="page">
       <div class="page-header">
-        <h1>Leaderboard</h1>
+        <h1>Рейтинг</h1>
         @if (auth.isAdmin()) {
-          <button mat-stroked-button (click)="recalculate()">Recalculate all stats</button>
+          <button mat-stroked-button (click)="recalculate()">Перерахувати все</button>
         }
       </div>
 
       <div class="toolbar-row">
         <mat-form-field appearance="outline" class="search compact">
-          <input matInput placeholder="Find a player" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+          <input matInput placeholder="Знайти гравця" [ngModel]="search()" (ngModelChange)="search.set($event)" />
         </mat-form-field>
-        <mat-button-toggle-group [ngModel]="sort()" (ngModelChange)="sort.set($event)" aria-label="Rank by">
-          <mat-button-toggle value="winRate">Win rate</mat-button-toggle>
-          <mat-button-toggle value="wins">Wins</mat-button-toggle>
-          <mat-button-toggle value="games">Games</mat-button-toggle>
+        <mat-button-toggle-group [ngModel]="sort()" (ngModelChange)="sort.set($event)" aria-label="Сортувати за">
+          <mat-button-toggle value="winRate">% перемог</mat-button-toggle>
+          <mat-button-toggle value="wins">Перемоги</mat-button-toggle>
+          <mat-button-toggle value="games">Партії</mat-button-toggle>
         </mat-button-toggle-group>
-        <mat-button-toggle-group [ngModel]="minGames()" (ngModelChange)="minGames.set($event)" aria-label="Minimum games">
-          <mat-button-toggle [value]="0">All</mat-button-toggle>
-          <mat-button-toggle [value]="3">3+ games</mat-button-toggle>
-          <mat-button-toggle [value]="5">5+ games</mat-button-toggle>
+        <mat-button-toggle-group [ngModel]="minGames()" (ngModelChange)="minGames.set($event)" aria-label="Мінімум партій">
+          <mat-button-toggle [value]="0">Усі</mat-button-toggle>
+          <mat-button-toggle [value]="3">3+ партії</mat-button-toggle>
+          <mat-button-toggle [value]="5">5+ партій</mat-button-toggle>
         </mat-button-toggle-group>
       </div>
 
@@ -68,14 +68,14 @@ const PAGE_SIZE = 20;
                 <app-avatar [name]="s.username" [size]="28" />
                 <span class="name">{{ s.username }}</span>
                 <div class="bar"><div class="winrate-bar"><div [style.width.%]="s.winRate"></div></div></div>
-                <span class="muted cell">{{ s.wins }} W, {{ s.losses }} L</span>
-                <span class="muted cell">{{ s.distinctGamesPlayed }} games</span>
+                <span class="muted cell" title="Перемоги / поразки">{{ s.wins }} В / {{ s.losses }} П</span>
+                <span class="muted cell">ігор: {{ s.distinctGamesPlayed }}</span>
                 <strong class="metric">{{ metric(s) }}</strong>
               </a>
             }
           </div>
         } @else if (!r.items.length) {
-          <div class="empty"><p>No players match.</p></div>
+          <div class="empty"><p>Гравців не знайдено.</p></div>
         }
         <app-pager [total]="r.totalCount" [pageSize]="pageSize" [(page)]="page" />
       } @else if (board.loading()) {
@@ -94,7 +94,7 @@ const PAGE_SIZE = 20;
     .name { width: 140px; font-weight: 500; }
     .bar { flex: 1; }
     .cell { font-size: 13px; width: 90px; text-align: right; }
-    .list-row .metric { width: 72px; text-align: right; }
+    .list-row .metric { width: 100px; text-align: right; }
     @media (max-width: 700px) { .cell, .bar { display: none; } .name { flex: 1; } .podium { grid-template-columns: 1fr; } }
   `,
 })
@@ -124,9 +124,9 @@ export class StatsPage {
   metric(s: PlayerOverallStats) {
     switch (this.sort()) {
       case 'wins':
-        return `${s.wins} wins`;
+        return `Перемог: ${s.wins}`;
       case 'games':
-        return `${s.gamesPlayed} games`;
+        return `Партій: ${s.gamesPlayed}`;
       default:
         return `${Math.round(s.winRate)}%`;
     }
@@ -135,7 +135,7 @@ export class StatsPage {
   recalculate() {
     this.api.recalculateAll().subscribe(() => {
       this.board.reload();
-      this.snackBar.open('All stats recalculated', 'Close', { duration: 3000 });
+      this.snackBar.open('Статистику перераховано', 'Закрити', { duration: 3000 });
     });
   }
 }

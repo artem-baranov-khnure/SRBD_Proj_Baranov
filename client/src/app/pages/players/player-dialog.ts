@@ -9,16 +9,16 @@ import { MatInputModule } from '@angular/material/input';
   selector: 'app-player-dialog',
   imports: [ReactiveFormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule],
   template: `
-    <h2 mat-dialog-title>Rename player</h2>
+    <h2 mat-dialog-title>Перейменувати гравця</h2>
     <mat-dialog-content class="dialog-form">
       <mat-form-field>
-        <mat-label>Username</mat-label>
+        <mat-label>Ім’я</mat-label>
         <input matInput [formControl]="username" maxlength="50" cdkFocusInitial />
       </mat-form-field>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close>Cancel</button>
-      <button mat-flat-button [disabled]="username.invalid" [mat-dialog-close]="username.value.trim()">Save</button>
+      <button mat-button mat-dialog-close>Скасувати</button>
+      <button mat-flat-button [disabled]="username.invalid" [mat-dialog-close]="username.value.trim()">Зберегти</button>
     </mat-dialog-actions>
   `,
 })
