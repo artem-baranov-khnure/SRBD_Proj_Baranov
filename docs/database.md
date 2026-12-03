@@ -19,6 +19,7 @@ Scripts are plain `CREATE` statements and assume the database is empty: to chang
 | `07_triggers.sql` | Triggers |
 | `deploy_all.sql` | SQLCMD `:r` of 01–07 (schema only, no data) |
 | `reset_database.sql` | Drops the database if it exists |
+| `demo.sql` | Demo queries for the variant tasks and all triggers (not part of deploy); every change is rolled back |
 
 npm scripts in `client/` (they run `sqlcmd` from the repository root):
 ```
