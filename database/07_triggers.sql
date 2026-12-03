@@ -33,25 +33,20 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
+    IF NOT UPDATE(ParticipationStatus)
+        RETURN;
+
     IF EXISTS (
         SELECT 1
-        FROM (
-            SELECT i.SessionId, COUNT(*) AS SeatsTaken
-            FROM inserted i
-            LEFT JOIN deleted d ON d.SessionId = i.SessionId AND d.PlayerId = i.PlayerId
-            WHERE i.ParticipationStatus <> 'Declined'
-              AND (d.PlayerId IS NULL OR d.ParticipationStatus = 'Declined')
-            GROUP BY i.SessionId
-        ) c
-        JOIN dbo.Sessions s ON s.SessionId = c.SessionId
+        FROM dbo.Sessions s
         JOIN dbo.Games g ON g.GameId = s.GameId
-        CROSS APPLY (
-            SELECT COUNT(*) AS Seats
-            FROM dbo.SessionParticipants sp
-            WHERE sp.SessionId = c.SessionId
-              AND sp.ParticipationStatus <> 'Declined'
-        ) t
-        WHERE t.Seats > g.MaxPlayers
+        WHERE s.SessionId IN (SELECT SessionId FROM inserted WHERE ParticipationStatus <> 'Declined')
+          AND (
+              SELECT COUNT(*)
+              FROM dbo.SessionParticipants sp
+              WHERE sp.SessionId = s.SessionId
+                AND sp.ParticipationStatus <> 'Declined'
+          ) > g.MaxPlayers
     )
         THROW 50013, N'Забагато гравців для цієї гри.', 1;
 END;

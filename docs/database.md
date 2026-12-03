@@ -120,7 +120,7 @@ Atomicity: every procedure runs with `SET XACT_ABORT ON`; procedures that write 
 | Trigger | Kind | Notes |
 |---|---|---|
 | `trg_SessionParticipants_KeepLastEditor` (AFTER UPDATE, DELETE) | business rule | 50010 if an existing session would be left without an Editor (delete, leave, demotion). Whole-session deletes pass: the parent row is already gone during the cascade |
-| `trg_SessionParticipants_MaxPlayers` (AFTER INSERT, UPDATE) | business rule | 50013 if non-declined rows (active + invited) > Games.MaxPlayers; checked only for sessions where a seat was taken (new row or Declined → other), so lowering a game's MaxPlayers never blocks score/role edits |
+| `trg_SessionParticipants_MaxPlayers` (AFTER INSERT, UPDATE) | business rule | 50013 if non-declined rows (active + invited) > Games.MaxPlayers; runs only when `ParticipationStatus` is written (`UPDATE()`), so score/winner edits are never blocked even if a game's MaxPlayers was lowered |
 | `trg_Sessions_RecalculateStats` (AFTER UPDATE, DELETE) | computed columns | Collects affected players into a table variable, then a **cursor** → `usp_RecalculatePlayerStats`. Update: players of sessions that became / stopped being Finished or changed GameId while Finished. Delete of Finished sessions: participants are already gone (cascade), so everyone with cached stats in those games. Keeps Players / PlayerGameStats in sync for any statement |
 | `trg_Sessions_Audit` (AFTER INSERT, UPDATE, DELETE) | audit | One `SessionAudit` row per affected session (`inserted FULL JOIN deleted`) |
 
