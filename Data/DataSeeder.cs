@@ -4,7 +4,7 @@ using SRBD_Proj_Baranov.Repositories;
 namespace SRBD_Proj_Baranov.Data;
 
 // Seeds an empty database through the same repositories (and therefore the same procedures,
-// triggers and validation) that the API uses.
+// triggers and validation) that the API uses. Dates are relative to today, so planned sessions stay planned.
 public class DataSeeder(
     UsersRepository users,
     GamesRepository games,
@@ -12,7 +12,7 @@ public class DataSeeder(
     IConfiguration configuration,
     ILogger<DataSeeder> logger)
 {
-    private static readonly string[] PlayerNames = ["artem", "olena", "max", "iryna", "dmytro", "sofia", "taras"];
+    private static readonly string[] PlayerNames = ["artem", "olena", "max", "iryna", "dmytro", "sofia", "taras", "andriy"];
 
     private static readonly GameRequest[] Games =
     [
@@ -21,25 +21,40 @@ public class DataSeeder(
         new("Ticket to Ride", 2, 5, "Будуйте залізничні маршрути на мапі."),
         new("Azul", 2, 4, "Збирайте кольорові плитки, щоб прикрасити стіну палацу."),
         new("7 Wonders", 3, 7, "Обирайте карти й розвивайте давню цивілізацію."),
-        new("Splendor", 2, 4, "Збирайте самоцвіти й купуйте карти розвитку.")
+        new("Splendor", 2, 4, "Збирайте самоцвіти й купуйте карти розвитку."),
+        new("Codenames", 4, 8, "Командна гра в асоціації: знайдіть своїх агентів за підказками.")
     ];
 
+    // Finished sessions are listed oldest first: FinishedAt follows this order (most-won game tie-break).
     private static readonly SeedSession[] Sessions =
     [
-        new("Catan", "2026-09-01 18:00", "artem", [("artem", 10), ("olena", 8), ("max", 7)], true),
-        new("Catan", "2026-09-08 18:00", "olena", [("olena", 10), ("artem", 9), ("iryna", 6), ("dmytro", 5)], true),
-        new("Carcassonne", "2026-09-12 17:00", "max", [("max", 98), ("artem", 120)], true),
-        new("Ticket to Ride", "2026-09-15 19:00", "sofia", [("sofia", 87), ("olena", 105), ("max", 111)], true),
-        new("Azul", "2026-09-20 16:00", "iryna", [("iryna", 72), ("artem", 64), ("dmytro", 58), ("sofia", 64)], true),
-        new("7 Wonders", "2026-09-27 20:00", "artem",
-            [("artem", 55), ("olena", 48), ("max", 61), ("iryna", 50), ("dmytro", 44), ("sofia", 59), ("taras", 52)], true),
-        new("Catan", "2026-10-04 18:00", "taras", [("taras", 6), ("artem", 10), ("max", 9)], true),
-        new("Carcassonne", "2026-10-10 17:00", "artem", [("artem", 134), ("olena", 134), ("iryna", 110)], true),
-        new("Azul", "2026-10-18 16:00", "max", [("max", 80), ("dmytro", 67)], true),
-        new("Splendor", "2026-11-05 19:00", "olena", [("olena", 15), ("sofia", 12), ("taras", 16)], true),
-        new("Ticket to Ride", "2026-11-28 19:00", "olena", [("olena", null), ("artem", null), ("taras", null)], false),
-        new("7 Wonders", "2026-12-05 18:00", "max", [("max", null), ("iryna", null)], false, ["artem", "sofia"]),
-        new("Catan", "2026-12-07 18:00", "sofia", [("sofia", null)], false, ["artem"])
+        new("Catan", -84, 18, "artem", [("artem", 10), ("olena", 8), ("max", 7)], true),
+        new("Catan", -77, 18, "olena", [("olena", 10), ("artem", 9), ("iryna", 6), ("dmytro", 5)], true),
+        new("Carcassonne", -73, 17, "max", [("max", 98), ("artem", 120)], true),
+        new("Ticket to Ride", -70, 19, "sofia", [("sofia", 87), ("olena", 105), ("max", 111)], true),
+        new("Azul", -65, 16, "iryna", [("iryna", 72), ("artem", 64), ("dmytro", 58), ("sofia", 64)], true),
+        new("7 Wonders", -58, 20, "artem",
+            [("artem", 55), ("olena", 48), ("max", 61), ("iryna", 50), ("dmytro", 44), ("sofia", 59), ("taras", 52)], true,
+            Notes: "Повний стіл — 7 гравців."),
+        new("Catan", -51, 18, "taras", [("taras", 6), ("artem", 10), ("max", 9)], true),
+        new("Carcassonne", -45, 17, "artem", [("artem", 134), ("olena", 134), ("iryna", 110)], true,
+            Notes: "Нічия — перемогли обоє."),
+        new("Azul", -37, 16, "max", [("max", 80), ("dmytro", 67)], true),
+        new("Splendor", -28, 19, "olena", [("olena", 15), ("sofia", 12), ("taras", 16)], true),
+        new("Ticket to Ride", -14, 19, "artem", [("artem", 92), ("max", 101), ("sofia", 88), ("taras", 76)], true,
+            Pending: ["dmytro"], Notes: "Дмитро не відповів — запрошення відхилено автоматично."),
+        new("Azul", -7, 16, "artem", [("artem", 77), ("iryna", 70), ("olena", 66)], true),
+
+        new("Ticket to Ride", 0, 2, "artem", [("artem", 98), ("olena", 104), ("taras", 87)], false,
+            Pending: ["dmytro"], Editors: ["olena"], Notes: "Рахунки введено — можна завершувати."),
+        new("Catan", 0, 1, "artem", [("artem", 4), ("max", null)], false,
+            Pending: ["iryna"], Declined: ["taras"], Notes: "Бракує гравця та рахунку."),
+        new("7 Wonders", 0, 3, "max", [("max", 30), ("artem", 27), ("iryna", 25)], false),
+
+        new("Azul", 2, 18, "sofia", [("sofia", null), ("dmytro", null)], false, Pending: ["artem"]),
+        new("Splendor", 5, 19, "olena", [("olena", null)], false, Pending: ["artem", "max"]),
+        new("Carcassonne", 3, 17, "artem", [("artem", null), ("max", null)], false,
+            Pending: ["olena"], Notes: "Вечір плиток у п’ятницю.")
     ];
 
     public async Task SeedAsync()
@@ -64,19 +79,30 @@ public class DataSeeder(
         foreach (var game in Games)
             gameIds[game.Name] = (await games.CreateAsync(game)).GameId;
 
+        var now = DateTime.Now;
         foreach (var s in Sessions)
         {
             var creator = playerIds[s.Creator];
-            var invitees = s.Players.Select(p => p.Player).Where(p => p != s.Creator).ToList();
+            var accepted = s.Players.Select(p => p.Player).Where(p => p != s.Creator).ToList();
+            var declined = s.Declined ?? [];
+            var playedAt = s.Day == 0
+                ? now.AddHours(-s.Hour)
+                : now.Date.AddDays(s.Day).AddHours(s.Hour);
 
             var sessionId = await sessions.CreateAsync(creator, new CreateSessionRequest(
-                gameIds[s.Game], invitees.Select(p => playerIds[p]).ToList(), DateTime.Parse(s.PlayedAt).ToUniversalTime(), null));
+                gameIds[s.Game], accepted.Concat(declined).Select(p => playerIds[p]).ToList(), playedAt.ToUniversalTime(), s.Notes));
 
-            foreach (var invitee in invitees)
-                await sessions.RespondAsync(sessionId, playerIds[invitee], accept: true);
+            foreach (var player in accepted)
+                await sessions.RespondAsync(sessionId, playerIds[player], accept: true);
 
-            foreach (var pending in s.PendingInvites ?? [])
-                await sessions.InviteAsync(sessionId, playerIds[pending], creator);
+            foreach (var player in declined)
+                await sessions.RespondAsync(sessionId, playerIds[player], accept: false);
+
+            foreach (var player in s.Pending ?? [])
+                await sessions.InviteAsync(sessionId, playerIds[player], creator, creator);
+
+            foreach (var player in s.Editors ?? [])
+                await sessions.SetParticipationStatusAsync(sessionId, playerIds[player], ParticipationStatus.Editor, creator);
 
             foreach (var (player, score) in s.Players)
                 if (score is not null)

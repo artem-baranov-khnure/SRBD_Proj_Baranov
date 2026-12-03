@@ -79,7 +79,7 @@ WinRate values are percentages `DECIMAL(5,2)` (0–100). Only `Finished` session
 ## Functions
 | Object | Type | Notes |
 |---|---|---|
-| `fn_GetPlayerMostWonGameId(@PlayerId)` → INT | scalar | Game with most wins; ties → most recent win, then lower GameId; NULL if no wins |
+| `fn_GetPlayerMostWonGameId(@PlayerId)` → INT | scalar | Game with most wins; ties → most recently played win, then lower GameId; NULL if no wins |
 | `fn_GetPlayerWinRate(@PlayerId, @GameId = NULL)` → DECIMAL | scalar | Live, from `vw_PlayerGameResults`; NULL game = overall |
 | `fn_GetSessionParticipantCount(@SessionId)` → INT | scalar | Active participants |
 | `fn_IsSessionEditor(@SessionId, @PlayerId)` → BIT | scalar | Used for permission checks |
@@ -105,7 +105,7 @@ Atomicity: every procedure runs with `SET XACT_ABORT ON`; procedures that write 
 | `usp_AssertSessionEditable @SessionId, @ActorPlayerId = NULL, @RequireInProgress = 1` | 50001 / 50020 / 50005 |
 | `usp_CreateSession @GameId, @CreatedByPlayerId, @InvitePlayerIds ('2,3'), @PlayedAt, @Notes` | Creator = Editor, invitees = Invited; returns SessionId. Player limit enforced by trigger |
 | `usp_UpdateSessionDetails @SessionId, @PlayedAt, @Notes, @ActorPlayerId` | Editor; allowed on finished sessions |
-| `usp_InvitePlayer @SessionId, @PlayerId, @ActorPlayerId` | Editor; new row or Declined → Invited |
+| `usp_InvitePlayer @SessionId, @PlayerId, @ActorPlayerId, @InvitedByPlayerId = NULL` | Editor; new row or Declined → Invited; inviter defaults to the actor (the API passes the admin's own player) |
 | `usp_RespondToInvitation @SessionId, @PlayerId, @Accept` | Invited → Participant/Declined |
 | `usp_LeaveSession @SessionId, @PlayerId` | Active player removes themself (last editor blocked by trigger) |
 | `usp_RemoveParticipant @SessionId, @PlayerId, @ActorPlayerId` | Editor; removes any row (also cancels invites) |
@@ -113,17 +113,17 @@ Atomicity: every procedure runs with `SET XACT_ABORT ON`; procedures that write 
 | `usp_SetParticipantScore @SessionId, @PlayerId, @Score, @ActorPlayerId` | Editor; active players only |
 | `usp_FinishSession @SessionId, @ActorPlayerId` | Editor; needs MinPlayers active + all scores; pending invites → Declined; winners = top score (ties allowed) |
 | `usp_ReopenSession @SessionId, @ActorPlayerId` | Editor; Finished → InProgress, clears winners |
-| `usp_DeleteSession @SessionId, @ActorPlayerId` | Editor; deletes (cascade) and, with a **cursor**, recalculates stats of the session's players |
+| `usp_DeleteSession @SessionId, @ActorPlayerId` | Editor; deletes (cascade); stats are recalculated by `trg_Sessions_RecalculateStats` |
 
 ## Triggers
 | Trigger | Kind | Notes |
 |---|---|---|
 | `trg_SessionParticipants_KeepLastEditor` (AFTER UPDATE, DELETE) | business rule | 50010 if an existing session would be left without an Editor (delete, leave, demotion). Whole-session deletes pass: the parent row is already gone during the cascade |
-| `trg_SessionParticipants_MaxPlayers` (AFTER INSERT, UPDATE) | business rule | 50013 if non-declined rows (active + invited) > Games.MaxPlayers |
-| `trg_Sessions_RecalculateStats` (AFTER UPDATE) | computed columns | **Cursor** over players of sessions whose SessionStatus changed → `usp_RecalculatePlayerStats`; keeps the cached Players / PlayerGameStats values in sync |
+| `trg_SessionParticipants_MaxPlayers` (AFTER INSERT, UPDATE) | business rule | 50013 if non-declined rows (active + invited) > Games.MaxPlayers; checked only for sessions where a seat was taken (new row or Declined → other), so lowering a game's MaxPlayers never blocks score/role edits |
+| `trg_Sessions_RecalculateStats` (AFTER UPDATE, DELETE) | computed columns | Collects affected players into a table variable, then a **cursor** → `usp_RecalculatePlayerStats`. Update: players of sessions that became / stopped being Finished or changed GameId while Finished. Delete of Finished sessions: participants are already gone (cascade), so everyone with cached stats in those games. Keeps Players / PlayerGameStats in sync for any statement |
 | `trg_Sessions_Audit` (AFTER INSERT, UPDATE, DELETE) | audit | One `SessionAudit` row per affected session (`inserted FULL JOIN deleted`) |
 
-All triggers are set-based over `inserted`/`deleted` (or loop over every affected row), so multi-row statements are handled.
+All triggers are set-based over `inserted`/`deleted` (or loop over every affected player), so multi-row statements are handled: e.g. a single `DELETE`/`UPDATE` touching several sessions is rejected if any of them would lose its last editor or exceed MaxPlayers, and stats stay correct after multi-row reopen/delete.
 
 ## Custom error numbers (`THROW`)
 Error messages are Ukrainian (`N'...'` literals); scripts are UTF-8, so `sqlcmd` needs `-f 65001`.

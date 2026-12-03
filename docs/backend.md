@@ -7,7 +7,20 @@ All business rules live in the database (see `docs/database.md`); the API is a t
 ```
 dotnet run --launch-profile http     # http://localhost:5082, Swagger: /swagger
 ```
-Requires the schema deployed on LocalDB (`cd client; npm run db:create`, connection string `ConnectionStrings:Default`). On startup `DataSeeder` fills an **empty** database (no users) when `Seed:Enabled` is true (`appsettings.Development.json`): admin `admin`/`admin123`, players `artem, olena, max, iryna, dmytro, sofia, taras` with password `player123`, 6 games, 13 sessions (finished ones, in-progress ones and pending invitations). Logins and game names are English; game descriptions are Ukrainian.
+Requires the schema deployed on LocalDB (`cd client; npm run db:create`, connection string `ConnectionStrings:Default`). On startup `DataSeeder` fills an **empty** database (no users) when `Seed:Enabled` is true (`appsettings.Development.json`): admin `admin`/`admin123`, players `artem, olena, max, iryna, dmytro, sofia, taras, andriy` with password `player123`, 7 games, 18 sessions. Logins and game names are English; descriptions and notes are Ukrainian.
+Session dates are **relative to the seeding day**, so reseed (`npm run db:recreate` + restart the API) shortly before a demo to keep planned sessions in the future.
+
+### Demo data (log in as `artem`, then as `admin`)
+| What | Where |
+|---|---|
+| Stats, most-won game (Catan 2 = Carcassonne 2 wins → tie broken by most recent win → Carcassonne) | Home |
+| 2 pending invitations (Azul by sofia, Splendor by olena) → join / decline | Home, bell |
+| Ticket to Ride, in progress: artem + olena are editors, all scores set, dmytro invited → finish (invite auto-declined, winner, stats trigger), reopen, demote/promote olena, edit details | artem's open sessions |
+| Catan, in progress: artem only editor, max without score, iryna invited, taras declined → finish disabled (2 of 3 players, missing score); re-invite taras fills the last seat; demote/leave as last editor → 50010 | artem's open sessions |
+| 7 Wonders, in progress by max: artem is a plain participant → no edit rights, Leave | artem's open sessions |
+| Carcassonne, planned (+3 days) by artem, olena invited | artem's open sessions |
+| 12 finished sessions: 7-player 7 Wonders (every N-th score), Carcassonne tie (two winners), Ticket to Ride with an auto-declined invite | history, leaderboard |
+| Admin: edit any session, every N-th score / recalc winrates panel, users & roles, delete `andriy` (no sessions) or game `Codenames` (unplayed); deleting `artem` or `Catan` → 409 (50018 / 50017) | admin |
 
 ## Structure
 | Path | Purpose |
@@ -43,7 +56,7 @@ All list endpoints filter, sort and page **in SQL**; the client never sorts or f
 - JWT bearer; global fallback policy requires an authenticated user.
 - `[AllowAnonymous]`: `POST /api/auth/login`, `POST /api/auth/register` (creates user + player, role `User`).
 - Every user acts as their player (`playerId` claim). Session permissions are checked **in the DB** via the actor parameter: editors of a session may manage it; admins (`Role = Admin`) pass a NULL actor and can manage any session.
-- Admin-only: games catalog writes, deleting players, `/api/users/*`, `stats/recalculate-all`.
+- Admin-only: games catalog writes, deleting players, `/api/users/*`, `stats/recalculate-all`. An admin cannot delete their own player or change their own role (400).
 - Config: `Jwt:Issuer`, `Jwt:Audience`, `Jwt:Key` (≥ 32 chars), `Jwt:ExpiresMinutes`.
 - Login/register response: `{ token, expiresAt, user: { userId, username, role, playerId } }`.
 
