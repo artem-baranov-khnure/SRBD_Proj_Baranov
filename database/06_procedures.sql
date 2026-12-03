@@ -24,7 +24,7 @@ BEGIN
         COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0
+        IF XACT_STATE() <> 0
             ROLLBACK TRANSACTION;
 
         IF ERROR_NUMBER() IN (2601, 2627)
@@ -160,7 +160,7 @@ BEGIN
         COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0
+        IF XACT_STATE() <> 0
             ROLLBACK TRANSACTION;
 
         THROW;
@@ -251,7 +251,7 @@ BEGIN
         COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0
+        IF XACT_STATE() <> 0
             ROLLBACK TRANSACTION;
 
         THROW;
@@ -484,7 +484,7 @@ BEGIN
         COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0
+        IF XACT_STATE() <> 0
             ROLLBACK TRANSACTION;
 
         THROW;
@@ -520,7 +520,7 @@ BEGIN
         COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0
+        IF XACT_STATE() <> 0
             ROLLBACK TRANSACTION;
 
         THROW;
@@ -571,7 +571,7 @@ BEGIN
         COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0
+        IF XACT_STATE() <> 0
             ROLLBACK TRANSACTION;
 
         THROW;
