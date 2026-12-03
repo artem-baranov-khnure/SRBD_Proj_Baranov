@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SRBD_Proj_Baranov.Auth;
 using SRBD_Proj_Baranov.Models;
 using SRBD_Proj_Baranov.Repositories;
 
@@ -25,6 +26,10 @@ public class UsersController(UsersRepository users) : ControllerBase
     }
 
     [HttpPut("{id:int}/role")]
-    public async Task<ActionResult<UserDto>> SetRole(int id, RoleRequest request) =>
-        await users.SetRoleAsync(id, request.Role) is { } user ? UserDto.From(user) : NotFound();
+    public async Task<ActionResult<UserDto>> SetRole(int id, RoleRequest request)
+    {
+        if (User.GetUserId() == id)
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Не можна змінити власну роль.");
+        return await users.SetRoleAsync(id, request.Role) is { } user ? UserDto.From(user) : NotFound();
+    }
 }

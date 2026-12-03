@@ -29,6 +29,8 @@ public class PlayersController(PlayersRepository players) : ControllerBase
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id)
     {
+        if (User.GetPlayerId() == id)
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Не можна видалити власний акаунт.");
         await players.DeleteAsync(id);
         return NoContent();
     }

@@ -87,8 +87,9 @@ public class SessionsRepository(SqlConnectionFactory db)
     public Task DeleteAsync(int id, int? actor) =>
         ExecProcAsync("dbo.usp_DeleteSession", new { SessionId = id, ActorPlayerId = actor });
 
-    public Task InviteAsync(int id, int playerId, int? actor) =>
-        ExecProcAsync("dbo.usp_InvitePlayer", new { SessionId = id, PlayerId = playerId, ActorPlayerId = actor });
+    public Task InviteAsync(int id, int playerId, int? actor, int invitedBy) =>
+        ExecProcAsync("dbo.usp_InvitePlayer",
+            new { SessionId = id, PlayerId = playerId, ActorPlayerId = actor, InvitedByPlayerId = invitedBy });
 
     public Task RespondAsync(int id, int playerId, bool accept) =>
         ExecProcAsync("dbo.usp_RespondToInvitation", new { SessionId = id, PlayerId = playerId, Accept = accept });

@@ -41,7 +41,7 @@ public class SessionsController(SessionsRepository sessions) : ControllerBase
     [HttpPost("{id:int}/invites")]
     public async Task<ActionResult<SessionDetails>> Invite(int id, InviteRequest request)
     {
-        await sessions.InviteAsync(id, request.PlayerId, User.GetSessionActor());
+        await sessions.InviteAsync(id, request.PlayerId, User.GetSessionActor(), User.GetPlayerId());
         return await Details(id);
     }
 
