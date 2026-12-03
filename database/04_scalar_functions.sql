@@ -14,7 +14,7 @@ BEGIN
       AND sp.IsWinner = 1
       AND s.SessionStatus = 'Finished'
     GROUP BY s.GameId
-    ORDER BY COUNT(*) DESC, MAX(s.FinishedAt) DESC, s.GameId;
+    ORDER BY COUNT(*) DESC, MAX(s.PlayedAt) DESC, s.GameId;
 
     RETURN @GameId;
 END;

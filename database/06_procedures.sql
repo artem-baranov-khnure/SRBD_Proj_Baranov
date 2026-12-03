@@ -282,8 +282,9 @@ GO
 
 CREATE PROCEDURE dbo.usp_InvitePlayer
     @SessionId     INT,
-    @PlayerId      INT,
-    @ActorPlayerId INT = NULL
+    @PlayerId          INT,
+    @ActorPlayerId     INT = NULL,
+    @InvitedByPlayerId INT = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -294,6 +295,8 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM dbo.Players WHERE PlayerId = @PlayerId)
         THROW 50004, N'Гравця не знайдено.', 1;
 
+    SET @InvitedByPlayerId = ISNULL(@InvitedByPlayerId, @ActorPlayerId);
+
     DECLARE @ParticipationStatus VARCHAR(20) = (
         SELECT ParticipationStatus
         FROM dbo.SessionParticipants
@@ -302,11 +305,11 @@ BEGIN
 
     IF @ParticipationStatus IS NULL
         INSERT INTO dbo.SessionParticipants (SessionId, PlayerId, ParticipationStatus, InvitedByPlayerId)
-        VALUES (@SessionId, @PlayerId, 'Invited', @ActorPlayerId);
+        VALUES (@SessionId, @PlayerId, 'Invited', @InvitedByPlayerId);
     ELSE IF @ParticipationStatus = 'Declined'
         UPDATE dbo.SessionParticipants
         SET ParticipationStatus = 'Invited',
-            InvitedByPlayerId = @ActorPlayerId
+            InvitedByPlayerId = @InvitedByPlayerId
         WHERE SessionId = @SessionId AND PlayerId = @PlayerId;
     ELSE
         THROW 50006, N'Гравця вже запрошено або він уже в цій партії.', 1;
@@ -538,43 +541,7 @@ BEGIN
 
     EXEC dbo.usp_AssertSessionEditable @SessionId, @ActorPlayerId, @RequireInProgress = 0;
 
-    DECLARE @Players TABLE (PlayerId INT PRIMARY KEY);
-
-    INSERT INTO @Players (PlayerId)
-    SELECT PlayerId
-    FROM dbo.SessionParticipants
+    DELETE FROM dbo.Sessions
     WHERE SessionId = @SessionId;
-
-    DECLARE @PlayerId INT;
-
-    BEGIN TRY
-        BEGIN TRANSACTION;
-
-        DELETE FROM dbo.Sessions
-        WHERE SessionId = @SessionId;
-
-        DECLARE player_cursor CURSOR LOCAL FAST_FORWARD FOR
-            SELECT PlayerId FROM @Players;
-
-        OPEN player_cursor;
-        FETCH NEXT FROM player_cursor INTO @PlayerId;
-
-        WHILE @@FETCH_STATUS = 0
-        BEGIN
-            EXEC dbo.usp_RecalculatePlayerStats @PlayerId = @PlayerId;
-            FETCH NEXT FROM player_cursor INTO @PlayerId;
-        END;
-
-        CLOSE player_cursor;
-        DEALLOCATE player_cursor;
-
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF XACT_STATE() <> 0
-            ROLLBACK TRANSACTION;
-
-        THROW;
-    END CATCH;
 END;
 GO
